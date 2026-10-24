@@ -8,6 +8,7 @@ from learning_agent.config import DEFAULT_CONFIG, load_settings
 from learning_agent.db import connect
 from learning_agent.db.migrate import migrate
 from learning_agent.domain import load_glossary, load_skills
+from learning_agent.eval import candidates
 from learning_agent.eval.candidates import candidate_ids
 from learning_agent.eval.gold import GoldItem, Queries
 from learning_agent.kb import store
@@ -15,6 +16,8 @@ from learning_agent.kb.chunk import DEFAULT_MANIFEST
 from learning_agent.kb.chunker import Chunk, DocType
 from learning_agent.kb.embedder import HashEmbedder
 from learning_agent.kb.manifest import load_manifest
+from learning_agent.kb.query import prepare_query
+from learning_agent.kb.retrieval import SearchResult
 from learning_agent.kb.skill_map import DEFAULT_GLOSSARY, DEFAULT_SKILLS
 
 SOURCE = load_manifest(DEFAULT_MANIFEST).sources[0]
@@ -75,3 +78,23 @@ def test_candidate_pool_joins_retrieval_hits_and_the_chunks_of_the_skill(
     pool = candidate_ids(conn, EMBEDDER, GLOSSARY, SKILLS, SETTINGS, item, depth=1)
     assert {"m1:def", "m1:ex"} <= pool  # every chunk of the item's skill
     assert "m3:mul" in pool  # top hit of R1 for the English query (its own text)
+
+
+def test_candidate_pool_keeps_skill_chunks_that_no_system_retrieves(
+    conn: store.Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # With retrieval returning nothing, the pool is exactly the chunks of the item's skill:
+    # chunks every system misses can still be labelled (R6-D2).
+    def no_hits(*args: object, **kwargs: object) -> SearchResult:
+        query = prepare_query("x", GLOSSARY, dense_mode="a", max_chars=10)
+        return SearchResult(query, [], top_cosine=None, tau=0.5, refused=False)
+
+    monkeypatch.setattr(candidates, "run_config", no_hits)
+    item = GoldItem(
+        id="q02",
+        split="dev",
+        skill="frac.common_den",
+        kind="concept",
+        queries=Queries(vi="Mẫu số chung là gì?", en="What is a common denominator?"),
+    )
+    assert candidate_ids(conn, EMBEDDER, GLOSSARY, SKILLS, SETTINGS, item) == {"m2:lcd"}
