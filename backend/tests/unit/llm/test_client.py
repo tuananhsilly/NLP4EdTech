@@ -39,7 +39,9 @@ REQUEST = LLMRequest.model_validate(
 )
 
 
-def completion(content: str | None, *, usage: bool = True) -> httpx2.Response:
+def completion(
+    content: str | None, *, usage: bool = True, total_tokens: int = 18
+) -> httpx2.Response:
     body: dict[str, Any] = {
         "id": "c1",
         "object": "chat.completion",
@@ -54,7 +56,11 @@ def completion(content: str | None, *, usage: bool = True) -> httpx2.Response:
         ],
     }
     if usage:
-        body["usage"] = {"prompt_tokens": 11, "completion_tokens": 7, "total_tokens": 18}
+        body["usage"] = {
+            "prompt_tokens": 11,
+            "completion_tokens": 7,
+            "total_tokens": total_tokens,
+        }
     return httpx2.Response(200, json=body)
 
 
@@ -134,6 +140,13 @@ def test_missing_usage_gives_unknown_token_counts(settings: LLMSettings) -> None
     provider = FakeProvider(completion(VALID, usage=False))
     result = make_client(settings, provider, MemoryCallLog(), "live").structured(REQUEST, Answer)
     assert (result.tokens_in, result.tokens_out) == (None, None)
+
+
+def test_hidden_reasoning_tokens_count_as_output(settings: LLMSettings) -> None:
+    # Gemini reports reasoning only through total_tokens (R7 smoke: 13 + 44 of 616)
+    provider = FakeProvider(completion(VALID, total_tokens=611))
+    result = make_client(settings, provider, MemoryCallLog(), "live").structured(REQUEST, Answer)
+    assert (result.tokens_in, result.tokens_out) == (11, 600)
 
 
 def test_recorded_answer_replays_without_network_or_key(settings: LLMSettings) -> None:
@@ -226,6 +239,16 @@ def test_connection_errors_are_retried_with_backoff_then_reported(
         make_client(settings, provider, MemoryCallLog(), "live").structured(REQUEST, Answer)
     assert len(provider.requests) == 1 + settings.max_retries
     assert len(sleeps) == settings.max_retries and all(s > 0 for s in sleeps)
+
+
+def test_timeouts_say_the_provider_was_slow_not_unreachable(
+    settings: LLMSettings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sleeps: list[float] = []
+    monkeypatch.setattr(time, "sleep", sleeps.append)  # skip the SDK's real backoff
+    provider = FakeProvider(httpx2.ReadTimeout("timed out"))
+    with pytest.raises(LLMUnavailable, match=r"no answer from .* within 15 s"):
+        make_client(settings, provider, MemoryCallLog(), "live").structured(REQUEST, Answer)
 
 
 @pytest.mark.parametrize("mode", ["live", "record"])

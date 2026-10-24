@@ -163,7 +163,11 @@ class LLMClient:
             completion = cast(ChatCompletion, self._openai.chat.completions.create(**body))
         except openai.APIStatusError as exc:
             raise LLMUnavailable(f"HTTP {exc.status_code} from {self.settings.base_url}") from exc
-        except openai.APIConnectionError as exc:  # includes timeouts
+        except openai.APITimeoutError as exc:  # reachable but slow (R7: reasoning models)
+            raise LLMUnavailable(
+                f"no answer from {self.settings.base_url} within {self.settings.timeout_s:g} s"
+            ) from exc
+        except openai.APIConnectionError as exc:
             raise LLMUnavailable(f"cannot reach {self.settings.base_url}: {exc}") from exc
         if not completion.choices:
             raise LLMOutputInvalid("the provider returned no choices")
@@ -172,7 +176,11 @@ class LLMClient:
             content=completion.choices[0].message.content or "",
             model=completion.model,
             tokens_in=usage.prompt_tokens if usage else None,
-            tokens_out=usage.completion_tokens if usage else None,
+            tokens_out=_billed_output(
+                usage.prompt_tokens, usage.completion_tokens, usage.total_tokens
+            )
+            if usage
+            else None,
         )
         if self.mode == "record":  # before validation: a bad answer is replayed as bad
             self.store.save(
@@ -217,6 +225,12 @@ class LLMClient:
             )
         )
         return latency_ms
+
+
+def _billed_output(prompt: int, completion: int, total: int) -> int:
+    """Output tokens including hidden reasoning. OpenAI counts reasoning in completion_tokens;
+    Gemini's compatible endpoint only in total_tokens (R7 smoke: 13 + 44 of 616)."""
+    return max(completion, total - prompt)
 
 
 def _parse[T: BaseModel](content: str, schema: type[T]) -> T:
