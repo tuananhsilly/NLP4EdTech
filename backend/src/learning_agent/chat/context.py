@@ -31,8 +31,13 @@ def build_context(question: str, hits: list[Hit], glossary: Glossary) -> Context
         blocks += [f'<source n="{n}" section="{section}">', _data(hit.text), "</source>"]
     blocks.append("</sources>")
 
+    # General terms, terms of the hit skills, and terms the sources use although they belong to
+    # another skill (R8-RV2: a simplify chunk speaks of equivalent fractions).
     skills = {skill for hit in hits for skill in hit.skills}
-    terms = [t for t in glossary.terms() if t.skill_id is None or t.skill_id in skills]
+    written = {t.en for hit in hits for t in glossary.terms_found(hit.text)}
+    terms = [
+        t for t in glossary.terms() if t.skill_id is None or t.skill_id in skills or t.en in written
+    ]
     blocks += ["", "<glossary>", *(f"{t.en} → {t.vi}" for t in terms), "</glossary>"]
     blocks += ["", "<question>", _data(question.strip()), "</question>"]
     return Context(sources=list(hits), user_message="\n".join(blocks) + "\n")

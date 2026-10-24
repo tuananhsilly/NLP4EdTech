@@ -49,3 +49,13 @@ def test_tags_inside_data_are_neutralised(glossary: Glossary, make_hit: Callable
     assert message.count("<question>") == 1 and message.count("</question>") == 1
     assert "‹/source>" in message and "‹question>" in message
     assert "section=\"A 'B'\"" in message
+
+
+def test_glossary_also_holds_terms_written_in_the_sources(
+    glossary: Glossary, make_hit: Callable[..., Hit]
+) -> None:
+    # R8-RV2: a simplify chunk speaks of equivalent fractions, a term of another skill
+    hit = make_hit("m1:s", "Use equivalent fractions to simplify.", ["frac.simplify"])
+    message = build_context("q", [hit], glossary).user_message
+    block = message[message.index("<glossary>") : message.index("</glossary>")]
+    assert "equivalent fractions → phân số bằng nhau" in block
