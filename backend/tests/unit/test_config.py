@@ -17,6 +17,7 @@ def test_default_config_is_valid() -> None:
     assert settings.llm.mode == "live"  # tests pass replay explicitly
     assert settings.llm.json_mode == "schema"
     assert not settings.llm.replay_dir.is_absolute()  # resolved against backend/
+    assert settings.chat.prompt_version == "v1"
 
 
 def test_tests_never_see_the_llm_api_key() -> None:
@@ -69,6 +70,7 @@ def test_hash_ignores_comments_but_not_values(tmp_path: Path) -> None:
         ("temperature: null", "temperature: 3", "temperature"),
         ("base_url: https://", "base_url: ftp://", "base_url"),
         ("replay_dir: tests", "api_key: secret\n  replay_dir: tests", "api_key"),
+        ("prompt_version: v1", "prompt_version: 1", "prompt_version"),
     ],
 )
 def test_invalid_values_are_rejected(tmp_path: Path, old: str, new: str, message: str) -> None:

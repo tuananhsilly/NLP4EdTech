@@ -37,3 +37,6 @@ llm:                            # R7, 07 §12; the API key comes from LLM_API_KE
   json_mode: schema             # schema: response_format json_schema · object: json_object
   mode: live                    # live | record | replay (tests always use replay)
   replay_dir: tests/fixtures/llm_replay   # recorded responses, keyed by input hash
+
+chat:                           # R8
+  prompt_version: v1            # llm/prompts/chat.answer/<version>.md; never edit a used version

@@ -65,12 +65,21 @@ class LLMSettings(BaseModel):
     replay_dir: Path  # relative paths are resolved against backend/
 
 
+class ChatSettings(BaseModel):
+    """Answering questions from the knowledge base (R8)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    prompt_version: str = Field(pattern=r"^v[0-9]+$")  # llm/prompts/chat.answer/<version>.md
+
+
 class Settings(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     embedding: EmbeddingSettings
     retrieval: RetrievalSettings
     llm: LLMSettings
+    chat: ChatSettings
 
     def config_hash(self) -> str:
         """Hash of the parsed values (not of the file text), so comments do not change it."""
