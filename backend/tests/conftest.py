@@ -2,6 +2,10 @@
 
 Variables already set in the environment win. Lines are KEY=VALUE; blank lines and lines starting
 with "#" are ignored.
+
+LLM_API_KEY is removed afterwards, whether it came from .env or the shell: tests must never call a
+real LLM (record/replay only), so a client built in live or record mode by mistake fails with a
+configuration error instead of spending quota.
 """
 
 import os
@@ -14,3 +18,5 @@ if ENV_FILE.exists():
         key, sep, value = line.partition("=")
         if sep and key.strip() and not key.lstrip().startswith("#"):
             os.environ.setdefault(key.strip(), value.strip())
+
+os.environ.pop("LLM_API_KEY", None)

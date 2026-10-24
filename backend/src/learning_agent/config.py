@@ -49,11 +49,28 @@ class RetrievalSettings(BaseModel):
         return self
 
 
+class LLMSettings(BaseModel):
+    """OpenAI-compatible chat endpoint (R7, 07 §12). The API key is read from LLM_API_KEY."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    base_url: str = Field(pattern=r"^https?://")
+    model: str = Field(min_length=1)
+    temperature: float | None = Field(ge=0.0, le=2.0)  # None: the provider's default
+    reasoning_effort: Literal["low", "medium", "high"] | None
+    timeout_s: float = Field(gt=0)
+    max_retries: int = Field(ge=0, le=5)  # retries of the SDK on 408/409/429/5xx (07 §508)
+    json_mode: Literal["schema", "object"]  # response_format json_schema | json_object
+    mode: Literal["live", "record", "replay"]
+    replay_dir: Path  # relative paths are resolved against backend/
+
+
 class Settings(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     embedding: EmbeddingSettings
     retrieval: RetrievalSettings
+    llm: LLMSettings
 
     def config_hash(self) -> str:
         """Hash of the parsed values (not of the file text), so comments do not change it."""
