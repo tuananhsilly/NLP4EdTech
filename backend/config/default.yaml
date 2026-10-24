@@ -28,11 +28,12 @@ retrieval:                      # R5, 07 §11
 
 llm:                            # R7, 07 §12; the API key comes from LLM_API_KEY (backend/.env)
   base_url: https://generativelanguage.googleapis.com/v1beta/openai/   # Gemini, OpenAI-compatible
-  model: gemini-3.8-flash       # free tier (D5); content may be used by Google: no student data
+  model: gemini-3.5-flash-lite  # free tier (D5); content may be used by Google: no student data.
+                                # R7: gemini-3.8-flash spent 50-120 s reasoning per answer
   temperature: null             # null = provider default
-  reasoning_effort: low         # null | low | medium | high; Gemini 3 cannot turn reasoning off
-  timeout_s: 30
-  max_retries: 2                # SDK retries on 408/409/429/5xx with backoff (07 §508)
+  reasoning_effort: null        # null | low | medium | high; lite answers without reasoning
+  timeout_s: 15                 # R7 smoke: 1.7-5.5 s per call; 07 targets < 8 s per answer
+  max_retries: 1                # SDK retries on 408/409/429/5xx with backoff (07 §508: <= 2)
   json_mode: schema             # schema: response_format json_schema · object: json_object
   mode: live                    # live | record | replay (tests always use replay)
   replay_dir: tests/fixtures/llm_replay   # recorded responses, keyed by input hash
