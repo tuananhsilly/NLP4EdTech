@@ -199,6 +199,7 @@ SETTINGS = RetrievalSettings(
     branches="hybrid",
     lexical_rank="ts_rank",
     lexical_normalization=1,
+    expand_query=True,
 )
 UNRELATED = "Thủ đô của Pháp là gì?"
 
@@ -256,6 +257,15 @@ def test_search_expands_vietnamese_terms_to_reach_english_only_chunks(
     result = run(conn, "mẫu số chung bé nhất là gì?", branches="lexical", apply_threshold=False)
     assert result.query.en_terms == ("least common denominator", "LCD")
     assert "m1:lcd" in [h.chunk_id for h in result.hits]
+
+
+def test_search_expansion_can_be_turned_off(conn: store.Connection) -> None:
+    # Without expansion the Vietnamese question shares no word with m1:lcd ("LCD" only).
+    result = run(
+        conn, "mẫu số chung bé nhất là gì?", branches="lexical", apply_threshold=False, expand=False
+    )
+    assert result.query.lexical_text == "mẫu số chung nhỏ nhất là gì?"
+    assert "m1:lcd" not in [h.chunk_id for h in result.hits]
 
 
 def test_search_single_branch_modes(conn: store.Connection) -> None:

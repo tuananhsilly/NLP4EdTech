@@ -37,6 +37,7 @@ class RetrievalSettings(BaseModel):
     tau: float = Field(ge=-1.0, le=1.0)  # on the cosine similarity of the best dense hit
     max_query_chars: int = Field(gt=0)
     dense_query: Literal["a", "b", "c"]
+    expand_query: bool  # append the English glossary terms found (R5); off = R2 of 05 §2.4
     branches: Literal["hybrid", "dense", "lexical"]
     lexical_rank: Literal["ts_rank", "ts_rank_cd"]
     lexical_normalization: int = Field(ge=0, le=63)  # Postgres bit mask: 1|2|4|8|16|32

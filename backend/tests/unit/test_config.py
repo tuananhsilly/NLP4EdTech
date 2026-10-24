@@ -11,6 +11,7 @@ def test_default_config_is_valid() -> None:
     assert settings.embedding.dim == 1024
     assert settings.retrieval.dense_query == "b"  # R5-D2
     assert settings.retrieval.branches == "hybrid"
+    assert settings.retrieval.expand_query is True  # R5 behaviour; R6 turns it off for R2
     assert settings.retrieval.k <= settings.retrieval.candidates_per_branch
 
 
@@ -50,6 +51,7 @@ def test_hash_ignores_comments_but_not_values(tmp_path: Path) -> None:
         ("max_query_chars: 1000", "max_query_chars: 0", "max_query_chars"),
         ("\n  k: 5", "\n  k: 21", "candidates_per_branch"),
         ("rrf_k: 60", "rrf_k: 60\n  rerank: true", "rerank"),
+        ("expand_query: true", "expand_query: maybe", "expand_query"),
     ],
 )
 def test_invalid_values_are_rejected(tmp_path: Path, old: str, new: str, message: str) -> None:

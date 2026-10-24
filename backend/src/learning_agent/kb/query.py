@@ -32,7 +32,7 @@ class PreparedQuery:
     en_terms: tuple[str, ...]  # English terms and aliases of the glossary terms found
     forbidden: tuple[str, ...]  # forbidden wordings found (diagnostic only)
     dense_text: str
-    lexical_text: str  # always the normalized question + the English terms it lacks
+    lexical_text: str  # the normalized question + the English terms it lacks (if expanded)
 
 
 def _contains_phrase(text: str, phrase: str) -> bool:
@@ -40,9 +40,13 @@ def _contains_phrase(text: str, phrase: str) -> bool:
 
 
 def prepare_query(
-    text: str, glossary: Glossary, *, dense_mode: DenseMode, max_chars: int
+    text: str, glossary: Glossary, *, dense_mode: DenseMode, max_chars: int, expand: bool = True
 ) -> PreparedQuery:
-    """Prepare `text` for both retrieval branches; ValueError if it is empty or too long."""
+    """Prepare `text` for both retrieval branches; ValueError if it is empty or too long.
+
+    With `expand=False` no English term is appended to either branch (configuration R2 of
+    05 §2.4, R6-D3); the terms found are still reported in `en_terms`.
+    """
     if not text.strip():
         raise ValueError("the query is empty")
     if len(text) > max_chars:
@@ -58,11 +62,11 @@ def prepare_query(
         )
     )
     missing = [en for en in en_terms if not _contains_phrase(normalized, en)]
-    expanded = " ".join([normalized, *missing])
+    expanded = " ".join([normalized, *missing]) if expand else normalized
     dense_text = {
         "a": normalized,
         "b": expanded,
-        "c": " ".join(en_terms) or normalized,
+        "c": (" ".join(en_terms) if expand else "") or normalized,
     }[dense_mode]
     return PreparedQuery(
         original=text,

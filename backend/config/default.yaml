@@ -21,6 +21,7 @@ retrieval:                      # R5, 07 §11
                                 # midpoint of 10 probes (in-scope min 0.593, out-of-scope max 0.532)
   max_query_chars: 1000         # longer questions are rejected (R5-D8)
   dense_query: b                # a: normalized query · b: + English terms · c: English terms only
+  expand_query: true            # append English glossary terms to both branches (R5; off: R2, R6-D3)
   branches: hybrid              # hybrid | dense | lexical (ablation, R6)
   lexical_rank: ts_rank         # ts_rank | ts_rank_cd; R5 step 0: ts_rank with 1 ranks best
   lexical_normalization: 1      # 1 = divide by 1 + log(document length)

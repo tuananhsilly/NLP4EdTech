@@ -93,3 +93,18 @@ def test_real_glossary_expands_the_r4_failure_case() -> None:
     glossary = load_glossary(DEFAULT_GLOSSARY)
     q = prepare_query("Số nghịch đảo của phân số là gì?", glossary, dense_mode="b", max_chars=1000)
     assert q.en_terms == ("reciprocal", "fraction")
+
+
+def test_expansion_can_be_turned_off_for_both_branches() -> None:
+    # Configuration R2 of 05 §2.4: hybrid search without query translation (R6-D3).
+    q = prepare_query(
+        "Tìm mẫu số chung bé nhất", GLOSSARY, dense_mode="b", max_chars=1000, expand=False
+    )
+    assert q.normalized == "Tìm mẫu số chung nhỏ nhất"  # normalization still applies
+    assert q.en_terms == ("least common denominator", "LCD")  # still reported
+    assert q.dense_text == "Tìm mẫu số chung nhỏ nhất"
+    assert q.lexical_text == "Tìm mẫu số chung nhỏ nhất"
+    c = prepare_query(
+        "Số nghịch đảo là gì?", GLOSSARY, dense_mode="c", max_chars=1000, expand=False
+    )
+    assert c.dense_text == "Số nghịch đảo là gì?"  # mode c has no English text to embed

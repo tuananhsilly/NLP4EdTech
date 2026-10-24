@@ -73,6 +73,7 @@ def search(
     skill_id: str | None = None,
     doc_type: str | None = None,
     dense_mode: DenseMode | None = None,
+    expand: bool | None = None,
     branches: Branches | None = None,
     apply_threshold: bool = True,
 ) -> SearchResult:
@@ -93,6 +94,7 @@ def search(
         glossary,
         dense_mode=dense_mode or settings.dense_query,
         max_chars=settings.max_query_chars,
+        expand=settings.expand_query if expand is None else expand,
     )
 
     n = settings.candidates_per_branch
