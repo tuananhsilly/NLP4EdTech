@@ -9,7 +9,11 @@ from learning_agent.db.migrate import migrate
 
 def test_first_run_creates_the_kb_tables_and_second_run_does_nothing(database_url: str) -> None:
     with connect(database_url) as conn:
-        assert [m.name for m in migrate(conn)] == ["0001_kb.sql", "0002_embedding.sql"]
+        assert [m.name for m in migrate(conn)] == [
+            "0001_kb.sql",
+            "0002_embedding.sql",
+            "0003_llm_call_log.sql",
+        ]
         assert migrate(conn) == []
         tables = conn.execute(
             "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'"
@@ -21,6 +25,7 @@ def test_first_run_creates_the_kb_tables_and_second_run_does_nothing(database_ur
             "chunk",
             "chunk_skill",
             "ingest_run",
+            "llm_call_log",
         }
         assert extension.fetchone() is not None
 
