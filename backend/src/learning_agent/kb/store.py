@@ -229,6 +229,11 @@ def lexical_candidates(
     return [(str(chunk_id), float(score)) for chunk_id, score in rows]
 
 
+def chunk_ids(conn: Connection) -> set[str]:
+    """Ids of all stored chunks (to check that gold labels point at existing chunks)."""
+    return {str(chunk_id) for (chunk_id,) in conn.execute("SELECT id FROM chunk").fetchall()}
+
+
 def chunks_with_skill(conn: Connection, skill_id: str) -> list[str]:
     """Ids of the chunks tagged with `skill_id`, in id order."""
     rows = conn.execute(
