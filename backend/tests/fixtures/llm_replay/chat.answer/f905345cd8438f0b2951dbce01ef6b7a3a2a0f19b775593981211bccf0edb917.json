@@ -1,0 +1,10 @@
+{
+  "input_hash": "f905345cd8438f0b2951dbce01ef6b7a3a2a0f19b775593981211bccf0edb917",
+  "call_site": "chat.answer",
+  "prompt_version": "v1",
+  "model": "gemini-3.5-flash-lite",
+  "recorded_at": "2026-10-24T19:16:20.041097Z",
+  "content": "{\n  \"answerable\": true,\n  \"text_vi\": \"Chào em, số nghịch đảo của phân số a/b là b/a (với a ≠ 0 và b ≠ 0) [1].\"\n}",
+  "tokens_in": 1328,
+  "tokens_out": 51
+}
