@@ -301,3 +301,9 @@ def test_search_rejects_unknown_filters(
 ) -> None:
     with pytest.raises(ValueError, match=message):
         run(conn, TEXT["m1:mul"], **options)
+
+
+def test_chunks_with_skill_lists_every_chunk_of_a_skill(conn: store.Connection) -> None:
+    # Candidate pools for labelling include all chunks of the item's skill (R6-D2).
+    assert store.chunks_with_skill(conn, "frac.common_den") == ["m1:add", "m1:lcd"]
+    assert store.chunks_with_skill(conn, "frac.unknown") == []

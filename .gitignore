@@ -15,6 +15,8 @@ __pycache__/
 data/sources/
 # Derived from the sources above and rebuilt by `python -m learning_agent.kb.chunk`
 data/build/
+# Evaluation runs; their numbers are recorded in the milestone file with commit and config hash
+eval/results/
 
 # Local Claude Code settings (per machine)
 .claude/settings.local.json

@@ -229,6 +229,14 @@ def lexical_candidates(
     return [(str(chunk_id), float(score)) for chunk_id, score in rows]
 
 
+def chunks_with_skill(conn: Connection, skill_id: str) -> list[str]:
+    """Ids of the chunks tagged with `skill_id`, in id order."""
+    rows = conn.execute(
+        "SELECT chunk_id FROM chunk_skill WHERE skill_id = %s ORDER BY chunk_id", (skill_id,)
+    ).fetchall()
+    return [str(chunk_id) for (chunk_id,) in rows]
+
+
 def get_hits(conn: Connection, chunk_ids: list[str]) -> dict[str, HitRow]:
     """What a search result shows of each chunk, with its source's attribution (CC BY-NC-SA)."""
     with conn.cursor(row_factory=class_row(HitRow)) as cur:
