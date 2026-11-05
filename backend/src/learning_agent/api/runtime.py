@@ -5,6 +5,8 @@ when the LLM mode calls the provider, the database, and that `chunk.embedding` m
 model. Each request then opens its own connection, logs its LLM call on it, and closes it.
 """
 
+from collections.abc import Callable
+
 import psycopg
 
 from learning_agent.chat.answer import Answer, answer
@@ -14,7 +16,7 @@ from learning_agent.domain import load_glossary, load_skills
 from learning_agent.kb import store
 from learning_agent.kb.embedder import SentenceTransformerEmbedder
 from learning_agent.kb.skill_map import DEFAULT_GLOSSARY, DEFAULT_SKILLS
-from learning_agent.llm.client import LLMClient, MemoryCallLog
+from learning_agent.llm.client import CallLog, LLMClient, MemoryCallLog
 from learning_agent.llm.log import PgCallLog
 
 from .app import Responder
@@ -33,7 +35,11 @@ def ping_db() -> bool:
     return True
 
 
-def build_responder(settings: Settings) -> Responder:
+def build_responder(
+    settings: Settings, *, call_log: Callable[[store.Connection], CallLog] = PgCallLog
+) -> Responder:
+    """`call_log` makes the log of a request's LLM call from its connection (tests keep it in
+    memory, so replayed calls do not reach llm_call_log)."""
     skills = load_skills(DEFAULT_SKILLS)
     glossary = load_glossary(DEFAULT_GLOSSARY, skills)
     # Raises LLMConfigError when the key is missing and the mode is live or record
@@ -52,7 +58,7 @@ def build_responder(settings: Settings) -> Responder:
 
     def respond(question: str) -> Answer:
         with connect() as conn:
-            llm = LLMClient.from_env(settings.llm, call_log=PgCallLog(conn))
+            llm = LLMClient.from_env(settings.llm, call_log=call_log(conn))
             return answer(
                 question,
                 conn=conn,
