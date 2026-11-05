@@ -83,5 +83,29 @@ def test_out_of_scope_questions_are_refused_without_the_llm(
     assert body["sources"] == [] and len(log.records) == calls
 
 
+# The offline demo script of the README (python -m learning_agent.api --replay): each question
+# shows one layer of the pipeline. A failure here means the recordings expired: record again.
+DEMO = [
+    ("Muốn nhân hai phân số ta làm thế nào?", "answered", None),
+    ("Làm sao rút gọn phân số?", "answered", None),  # glossary: "phân số bằng nhau"
+    ("Số nghịch đảo của phân số là gì?", "answered", None),  # R4's failure case
+    ("Làm sao đổi hỗn số thành phân số lớn hơn hoặc bằng 1?", "answered", None),
+    ("Thủ đô của Pháp là gì?", "refused", "out_of_scope"),  # τ, no LLM call
+    ("Làm sao giải phương trình x + 5 = 12?", "refused", "not_in_sources"),  # the LLM refuses
+]
+
+
+@pytest.mark.parametrize(("question", "status", "reason"), DEMO)
+def test_the_offline_demo_answers_every_question_of_its_script(
+    api: tuple[MemoryCallLog, TestClient], question: str, status: str, reason: str | None
+) -> None:
+    log, client = api
+    body = client.post("/api/ask", json={"question": question}).json()
+    if body["reason"] == "llm_error":
+        pytest.fail(f"no recorded answer: {log.records[-1].error}")
+    assert (body["status"], body["reason"]) == (status, reason)
+    assert (body["cited"] != []) == (status == "answered")
+
+
 def test_health_sees_the_database(api: tuple[MemoryCallLog, TestClient]) -> None:
     assert api[1].get("/api/health").json() == {"db": True}
