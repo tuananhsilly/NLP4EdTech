@@ -73,6 +73,15 @@ class ChatSettings(BaseModel):
     prompt_version: str = Field(pattern=r"^v[0-9]+$")  # llm/prompts/chat.answer/<version>.md
 
 
+class ApiSettings(BaseModel):
+    """The HTTP server of the demo (R9)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    host: str = Field(min_length=1)  # 127.0.0.1: reachable from this machine only (no auth)
+    port: int = Field(ge=1, le=65535)
+
+
 class Settings(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -80,6 +89,7 @@ class Settings(BaseModel):
     retrieval: RetrievalSettings
     llm: LLMSettings
     chat: ChatSettings
+    api: ApiSettings
 
     def config_hash(self) -> str:
         """Hash of the parsed values (not of the file text), so comments do not change it."""

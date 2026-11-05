@@ -40,3 +40,7 @@ llm:                            # R7, 07 §12; the API key comes from LLM_API_KE
 
 chat:                           # R8
   prompt_version: v1            # llm/prompts/chat.answer/<version>.md; never edit a used version
+
+api:                            # R9
+  host: 127.0.0.1               # this machine only: the demo has no authentication
+  port: 8000

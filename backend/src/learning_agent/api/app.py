@@ -1,0 +1,45 @@
+"""The FastAPI app of the M6a demo (R9): ask a question, check the database.
+
+`create_app` takes the answering function as a parameter, so tests run the HTTP layer with a
+fake one (no database, GPU or LLM); `api.runtime` builds the real one. `/api/ask` is specific
+to M6a: M8 replaces it with `/api/sessions/{id}/messages` (07 §13).
+
+Refusals and fallbacks are answers, not errors: they come back with status 200, and only a
+malformed request (422) or an unreachable database (503) is an HTTP error.
+"""
+
+import threading
+import time
+from collections.abc import Callable
+
+import psycopg
+from fastapi import FastAPI, HTTPException
+
+from learning_agent.api.schemas import AskRequest, AskResponse, Health, to_response
+from learning_agent.chat.answer import Answer
+
+type Responder = Callable[[str], Answer]
+
+
+def create_app(responder: Responder, *, ping_db: Callable[[], bool]) -> FastAPI:
+    app = FastAPI(title="Learning agent: M6a RAG demo", version="0.1.0")
+    # One embedding model on a 4 GB GPU and one demo user: answer one question at a time.
+    # The endpoints are plain functions, so FastAPI runs them in worker threads.
+    one_at_a_time = threading.Lock()
+
+    @app.post("/api/ask")
+    def ask(request: AskRequest) -> AskResponse:
+        with one_at_a_time:
+            start = time.perf_counter()
+            try:
+                answer = responder(request.question)
+            except psycopg.OperationalError as exc:
+                raise HTTPException(503, "the database is not reachable") from exc
+            latency_ms = round((time.perf_counter() - start) * 1000)
+        return to_response(answer, latency_ms)
+
+    @app.get("/api/health")
+    def health() -> Health:
+        return Health(db=ping_db())
+
+    return app

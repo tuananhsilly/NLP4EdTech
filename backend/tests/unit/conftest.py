@@ -1,4 +1,4 @@
-"""Fixtures shared by the chat tests: hits and a glossary, without database or model."""
+"""Fixtures shared by the unit tests: hits and a glossary, without database or model."""
 
 from typing import Protocol
 
