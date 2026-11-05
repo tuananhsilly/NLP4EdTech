@@ -25,3 +25,7 @@ eval/results/
 .vscode/
 .idea/
 .DS_Store
+
+# Frontend (R9): dependencies and build output; openapi.json and the generated types are committed
+frontend/node_modules/
+frontend/dist/
