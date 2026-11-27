@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { AskResponse, Source } from "../api/client";
 import { splitCitations } from "../answerText";
 import { STATUS_LABEL } from "../labels";
+import { Attribution } from "./Attribution";
 import { DetailsPanel } from "./DetailsPanel";
 import { SourcePanel } from "./SourcePanel";
 
@@ -15,6 +16,8 @@ export function AnswerView({ result }: { result: AskResponse }) {
   const listed: Source[] = answered
     ? result.cited.flatMap((n) => bySource.get(n) ?? [])
     : result.sources;
+  // CC BY-NC-SA: the listed passages' attributions stay visible, each sentence once
+  const attributions = [...new Set(listed.map((s) => s.attribution))];
   const opened = open === null ? undefined : bySource.get(open);
   const toggle = (n: number) => setOpen(open === n ? null : n);
   const label = STATUS_LABEL[result.status];
@@ -50,6 +53,13 @@ export function AnswerView({ result }: { result: AskResponse }) {
                 <button type="button" aria-expanded={open === s.n} onClick={() => toggle(s.n)}>
                   [{s.n}] {s.section_title}
                 </button>
+              </li>
+            ))}
+          </ul>
+          <ul className="attribution" data-testid="attributions" aria-label="Ghi công nguồn">
+            {attributions.map((a) => (
+              <li key={a}>
+                <Attribution text={a} />
               </li>
             ))}
           </ul>

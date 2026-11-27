@@ -102,6 +102,18 @@ describe("an answer", () => {
     expect(panel.textContent).toContain("CC BY-NC-SA 4.0");
   });
 
+  test("shows the attribution of its sources once, without a click", async () => {
+    serve(ANSWERED);
+    render(<App />);
+    await askQuestion("q");
+    expect(screen.queryByTestId("source-panel")).toBeNull();
+    const notice = screen.getByTestId("attributions");
+    expect(within(notice).getAllByRole("listitem")).toHaveLength(1);
+    expect(notice.textContent).toContain("CC BY-NC-SA 4.0");
+    const link = within(notice).getByRole("link");
+    expect(link.getAttribute("href")).toBe("https://openstax.org/details/books/prealgebra-2e");
+  });
+
   test("the list of sources holds the cited ones only, in citation order", async () => {
     serve(ANSWERED);
     render(<App />);
@@ -150,6 +162,7 @@ test("a refusal shows its message, its reason and the passages found", async () 
   expect(screen.getByTestId("answer-text").textContent).toBe(REFUSED.text_vi);
   expect(within(screen.getByTestId("answer-text")).queryByRole("button")).toBeNull();
   expect(result.textContent).toContain("Tài liệu tìm được chưa trả lời được câu này");
+  expect(screen.getByTestId("attributions").textContent).toContain("CC BY-NC-SA 4.0");
   fireEvent.click(screen.getByRole("button", { name: "[1] Compare Fractions" }));
   expect(screen.getByTestId("source-panel").textContent).toContain("To compare fractions...");
 });

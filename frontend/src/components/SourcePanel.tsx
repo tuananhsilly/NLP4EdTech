@@ -1,5 +1,5 @@
 import type { Source } from "../api/client";
-import { splitLinks } from "../answerText";
+import { Attribution } from "./Attribution";
 
 /** One passage of the knowledge base, always with its attribution (CC BY-NC-SA 4.0). */
 export function SourcePanel({ source }: { source: Source }) {
@@ -10,15 +10,7 @@ export function SourcePanel({ source }: { source: Source }) {
       </h3>
       <blockquote lang="en">{source.text}</blockquote>
       <p className="attribution">
-        {splitLinks(source.attribution).map((part, i) =>
-          part.kind === "link" ? (
-            <a key={i} href={part.href} target="_blank" rel="noreferrer">
-              {part.href}
-            </a>
-          ) : (
-            <span key={i}>{part.text}</span>
-          ),
-        )}
+        <Attribution text={source.attribution} />
       </p>
     </section>
   );

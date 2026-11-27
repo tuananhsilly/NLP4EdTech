@@ -183,6 +183,11 @@ button {
   overflow-wrap: anywhere;
 }
 
+ul.attribution {
+  list-style: none;
+  padding: 0;
+}
+
 .attribution a {
   color: var(--accent);
 }
