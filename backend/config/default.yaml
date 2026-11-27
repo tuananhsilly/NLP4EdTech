@@ -13,6 +13,9 @@ embedding:
   fp16: true                    # half precision on cuda only
   include_section_title: true   # embed "<section title>\n<text>" (R4-D3)
 
+chunking:                       # R2; changing it changes the KB, so ingest records it in the hash
+  max_words: 250                # theory chunk size limit (only theory is split)
+
 retrieval:                      # R5, 07 §11
   k: 5                          # chunks returned (context size for the answer, R8)
   candidates_per_branch: 20     # top-n from each of the dense and lexical branches

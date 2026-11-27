@@ -211,7 +211,7 @@ class _ModuleChunker:
             self.emit(element_id(definition), "definition", [text], [definition], "Glossary", False)
 
 
-def chunk_module(root: ET.Element, module: ModuleEntry, *, max_words: int = 250) -> list[Chunk]:
+def chunk_module(root: ET.Element, module: ModuleEntry, *, max_words: int) -> list[Chunk]:
     """Chunks of one parsed CNXML <document>, in document order."""
     chunker = _ModuleChunker(module, max_words)
     content = root.find(CNXML + "content")

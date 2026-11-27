@@ -15,6 +15,7 @@ import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
 
+from learning_agent.config import load_settings
 from learning_agent.kb.chunker import Chunk, chunk_module
 from learning_agent.kb.manifest import SourceManifest, load_manifest
 
@@ -77,13 +78,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     parser.add_argument("--sources", type=Path, default=DEFAULT_SOURCES)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
-    parser.add_argument("--max-words", type=int, default=250, help="theory chunk size limit")
     parser.add_argument("--show", choices=_REASONS[1:], help="list chunks out of scope for REASON")
     args = parser.parse_args(argv)
 
-    chunks = build_chunks(load_manifest(args.manifest), args.sources, args.max_words)
+    max_words = load_settings().chunking.max_words
+    chunks = build_chunks(load_manifest(args.manifest), args.sources, max_words)
     write_jsonl(chunks, args.out)
-    print(report(chunks, args.max_words))
+    print(report(chunks, max_words))
     print(f"\nwrote {len(chunks)} chunks to {args.out}")
     if args.show:
         print(f"\nout of scope ({args.show}):")

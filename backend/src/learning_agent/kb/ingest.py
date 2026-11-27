@@ -105,7 +105,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--skills", type=Path, default=DEFAULT_SKILLS)
     parser.add_argument("--skill-map", type=Path, default=DEFAULT_SKILL_MAP)
     parser.add_argument("--chunks-out", type=Path, default=DEFAULT_OUT)
-    parser.add_argument("--max-words", type=int, default=250, help="theory chunk size limit")
     parser.add_argument(
         "--probe", action="append", default=[], help="print the 5 nearest chunks for a query"
     )
@@ -116,10 +115,10 @@ def main(argv: list[str] | None = None) -> int:
     manifest = load_manifest(args.manifest)
     (source,) = manifest.sources
     skills = load_skills(args.skills)
-    chunks = build_chunks(manifest, args.sources, args.max_words)
+    chunks = build_chunks(manifest, args.sources, settings.chunking.max_words)
     write_jsonl(chunks, args.chunks_out)
     chunk_skills = assign_skills(chunks, load_skill_map(args.skill_map, skills))
-    print(report(chunks, args.max_words), end="\n\n")
+    print(report(chunks, settings.chunking.max_words), end="\n\n")
 
     embedder = SentenceTransformerEmbedder(settings.embedding)
     result = embed_chunks(

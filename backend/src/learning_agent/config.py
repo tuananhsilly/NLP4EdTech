@@ -28,6 +28,14 @@ class EmbeddingSettings(BaseModel):
     include_section_title: bool
 
 
+class ChunkingSettings(BaseModel):
+    """Structural chunking of the sources (R2)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    max_words: int = Field(gt=0)  # theory chunk size limit; other chunk types are never split
+
+
 class RetrievalSettings(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -86,6 +94,7 @@ class Settings(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     embedding: EmbeddingSettings
+    chunking: ChunkingSettings
     retrieval: RetrievalSettings
     llm: LLMSettings
     chat: ChatSettings

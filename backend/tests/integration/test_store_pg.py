@@ -5,6 +5,7 @@ from collections.abc import Iterator
 import psycopg
 import pytest
 
+from learning_agent.config import load_settings
 from learning_agent.db import connect
 from learning_agent.db.migrate import migrate
 from learning_agent.domain import load_skills
@@ -94,7 +95,11 @@ def test_failed_load_leaves_the_previous_load_intact(conn: store.Connection) -> 
     reason="raw sources not fetched (scripts/fetch_sources.sh)",
 )
 def test_real_chunks_load_and_full_text_search_finds_them(conn: store.Connection) -> None:
-    chunks = build_chunks(load_manifest(DEFAULT_MANIFEST), DEFAULT_SOURCES, max_words=250)
+    chunks = build_chunks(
+        load_manifest(DEFAULT_MANIFEST),
+        DEFAULT_SOURCES,
+        max_words=load_settings().chunking.max_words,
+    )
     chunk_skills = assign_skills(chunks, load_skill_map(DEFAULT_SKILL_MAP, SKILLS))
     n = store.load(conn, SOURCE, SKILLS, chunks, chunk_skills)
     assert n == sum(c.in_scope for c in chunks)

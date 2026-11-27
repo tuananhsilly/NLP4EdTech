@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from learning_agent.config import load_settings
 from learning_agent.domain import load_skills
 from learning_agent.kb.chunk import (
     DEFAULT_MANIFEST,
@@ -29,9 +30,12 @@ pytestmark = pytest.mark.skipif(
 )
 
 
+MAX_WORDS = load_settings().chunking.max_words
+
+
 @pytest.fixture(scope="module")
 def chunks() -> list[Chunk]:
-    return build_chunks(MANIFEST, DEFAULT_SOURCES, max_words=250)
+    return build_chunks(MANIFEST, DEFAULT_SOURCES, max_words=MAX_WORDS)
 
 
 def test_ids_are_unique_and_belong_to_manifest_modules(chunks: list[Chunk]) -> None:
@@ -45,8 +49,13 @@ def test_no_xml_left_in_text(chunks: list[Chunk]) -> None:
     assert [c.id for c in chunks if "</" in c.text or "<m:" in c.text] == []
 
 
+def test_counts_match_the_milestone_record(chunks: list[Chunk]) -> None:
+    # M6a R2 + R3-D1: 249 chunks, 139 in scope. A change here changes the KB: update the record
+    assert (len(chunks), sum(c.in_scope for c in chunks)) == (249, 139)
+
+
 def test_build_is_deterministic(chunks: list[Chunk]) -> None:
-    assert build_chunks(MANIFEST, DEFAULT_SOURCES, max_words=250) == chunks
+    assert build_chunks(MANIFEST, DEFAULT_SOURCES, max_words=MAX_WORDS) == chunks
 
 
 def test_known_worked_example_is_rendered_and_in_scope(chunks: list[Chunk]) -> None:
