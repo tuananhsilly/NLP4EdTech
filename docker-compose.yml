@@ -12,7 +12,7 @@ services:
       POSTGRES_DB: learning_agent
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}
     ports:
-      - "127.0.0.1:5432:5432" # this machine only; a bare "5432:5432" opens it to the network
+      - "127.0.0.1:5433:5432" # this machine only (a bare "5433:5432" opens it to the network); host port 5433 because a system Postgres may own 5432
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
