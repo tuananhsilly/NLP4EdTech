@@ -96,3 +96,94 @@ misconceptions:
       - {problem: "3 1/5 - 1 3/5", wrong_answer: "2 3/5"}
       - {problem: "4 1/3 - 2 2/3", wrong_answer: "2 2/3"}
       - {problem: "5 1/6 - 2 1/2", wrong_answer: "3 2/3"}
+
+  # --- multiplication, division, mixed numbers (ticket 07) ---------------------------------
+  - id: MC_MUL_KEEP_COMMON_DEN
+    rule_id: mul_keep_common_den
+    skill_ids: [frac.mul]
+    description_vi: Quy đồng mẫu số rồi nhân tử số với tử số và giữ nguyên mẫu số chung
+    remediation_vi: >-
+      Phép nhân phân số không cần quy đồng mẫu số. Nhân tử số với tử số và mẫu số với mẫu số.
+    sources:
+      - {id: S110, cite: "Siegler, Thompson & Schneider (2011)"}
+      - {id: S111, cite: "Siegler & Pyke (2013)"}
+      - {id: S112, cite: "Tan & LeFevre (2019)"}
+    examples:
+      - {problem: "3/5 × 1/2", wrong_answer: "30/10"}
+      - {problem: "3/5 × 4/5", wrong_answer: "12/5"}
+      - {problem: "2/3 × 3/4", wrong_answer: "72/12"}
+
+  - id: MC_DIV_KEEP_COMMON_DEN
+    rule_id: div_keep_common_den
+    skill_ids: [frac.div]
+    description_vi: Quy đồng mẫu số rồi chia tử số cho tử số và giữ nguyên mẫu số chung
+    remediation_vi: >-
+      Khi chia hai phân số cùng mẫu số, thương là tử số chia tử số, không giữ lại mẫu số chung.
+      Cách chắc chắn: nhân số bị chia với số nghịch đảo của số chia.
+    sources:
+      - {id: S110, cite: "Siegler, Thompson & Schneider (2011)"}
+      - {id: S114, cite: "Altan & Taşpınar Şener (2023)"}
+    examples:
+      - {problem: "3/5 : 2/5", wrong_answer: "3/10"}
+      - {problem: "3/4 : 1/6", wrong_answer: "3/8"}
+      - {problem: "2/3 : 1/4", wrong_answer: "2/9"}
+
+  - id: MC_DIV_INVERT_DIVIDEND
+    rule_id: div_invert_dividend
+    skill_ids: [frac.div]
+    description_vi: Đảo ngược số bị chia thay vì số chia rồi nhân
+    remediation_vi: >-
+      Chia cho một phân số là nhân với số nghịch đảo của số chia (phân số đứng sau dấu chia).
+      Giữ nguyên số bị chia.
+    sources:
+      - {id: S112, cite: "Tan & LeFevre (2019)"}
+      - {id: S111, cite: "Siegler & Pyke (2013)"}
+      - {id: S114, cite: "Altan & Taşpınar Şener (2023)"}
+      - {id: S115, cite: "NZCER, Assessment Resource Banks: Dividing fractions"}
+    examples:
+      - {problem: "3/4 : 1/7", wrong_answer: "4/21"}
+      - {problem: "8/5 : 2/3", wrong_answer: "5/12"}
+      - {problem: "1/2 : 3/4", wrong_answer: "3/2"}
+
+  - id: MC_MUL_INVERT_SECOND
+    rule_id: mul_invert_second
+    skill_ids: [frac.mul]
+    description_vi: Đảo ngược thừa số thứ hai khi nhân, như khi chia phân số
+    remediation_vi: >-
+      Chỉ đảo ngược số chia trong phép chia. Trong phép nhân, nhân tử số với tử số và mẫu số với
+      mẫu số, không đảo ngược phân số nào.
+    sources:
+      - {id: S113, cite: "Benander & Clement (1985)"}
+    examples:
+      - {problem: "1/2 × 1/4", wrong_answer: "2"}
+      - {problem: "2/3 × 3/5", wrong_answer: "10/9"}
+      - {problem: "3/4 × 2/7", wrong_answer: "21/8"}
+
+  - id: MC_MIXED_MUL_PARTS
+    rule_id: mixed_mul_parts
+    skill_ids: [frac.mixed.ops]
+    description_vi: Nhân phần nguyên với phần nguyên, phần phân số với phần phân số của hai hỗn số
+    remediation_vi: >-
+      Đổi mỗi hỗn số thành phân số lớn hơn hoặc bằng 1, rồi nhân hai phân số. Nhân riêng từng
+      phần sẽ bỏ sót tích của phần nguyên số này với phần phân số số kia.
+    sources:
+      - {id: S116, cite: "Casa (2015), UConn BRIDGES"}
+      - {id: S114, cite: "Altan & Taşpınar Şener (2023)"}
+    examples:
+      - {problem: "2 1/2 × 3 1/3", wrong_answer: "6 1/6"}
+      - {problem: "1 1/2 × 2 1/4", wrong_answer: "2 1/8"}
+      - {problem: "3 1/3 × 1 1/2", wrong_answer: "3 1/6"}
+
+  - id: MC_MIXED_DIV_PARTS
+    rule_id: mixed_div_parts
+    skill_ids: [frac.mixed.ops]
+    description_vi: Chia phần nguyên cho phần nguyên, phần phân số cho phần phân số của hai hỗn số
+    remediation_vi: >-
+      Đổi mỗi hỗn số thành phân số lớn hơn hoặc bằng 1, rồi nhân số bị chia với số nghịch đảo
+      của số chia.
+    sources:
+      - {id: S114, cite: "Altan & Taşpınar Şener (2023)"}
+    examples:
+      - {problem: "4 1/2 : 2 1/4", wrong_answer: "4"}
+      - {problem: "3 1/3 : 1 2/3", wrong_answer: "3 1/2"}
+      - {problem: "6 3/4 : 2 1/2", wrong_answer: "4 1/2"}
