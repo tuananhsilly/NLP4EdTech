@@ -13,6 +13,8 @@ import re
 from dataclasses import dataclass
 from fractions import Fraction
 
+from learning_agent.mathx.numbers import NUMBER_PATTERN, literal_from_match
+
 
 class ArithmeticParseError(ValueError):
     """The text is not an arithmetic expression of the supported form."""
@@ -32,11 +34,8 @@ class EqualityReport:
 
 
 _TOKEN = re.compile(
-    r"""\s*(?:
-        (?P<mixed>\d+)\s+(?P<mixed_num>\d+)/(?P<mixed_den>\d+)
-      | (?P<frac_num>\d+)/(?P<frac_den>\d+)
-      | (?P<decimal>\d+[.,]\d+)
-      | (?P<int>\d+)
+    rf"""\s*(?:
+        {NUMBER_PATTERN}
       | (?P<op>[+\-−×·*÷:/])
       | (?P<paren>[()])
     )""",
@@ -63,23 +62,9 @@ def _tokenize(text: str) -> list[_Token]:
         if match is None:
             raise ArithmeticParseError(f"unexpected character at {pos}: {text[pos:]!r}")
         pos = match.end()
-        if match["mixed"] is not None:
-            whole = int(match["mixed"])
-            tokens.append(whole + _fraction(match["mixed_num"], match["mixed_den"]))
-        elif match["frac_num"] is not None:
-            tokens.append(_fraction(match["frac_num"], match["frac_den"]))
-        elif match["decimal"] is not None:
-            tokens.append(Fraction(match["decimal"].replace(",", ".")))
-        elif match["int"] is not None:
-            tokens.append(Fraction(int(match["int"])))
-        else:
-            tokens.append(match["op"] or match["paren"])
+        literal = literal_from_match(match)
+        tokens.append(literal.value if literal else match["op"] or match["paren"])
     return tokens
-
-
-def _fraction(numerator: str, denominator: str) -> Fraction:
-    # Fraction(1, 0) raises ZeroDivisionError, which the caller reports as a wrong equation.
-    return Fraction(int(numerator), int(denominator))
 
 
 class _Parser:
