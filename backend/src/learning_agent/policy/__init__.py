@@ -14,10 +14,24 @@ from learning_agent.config import LearnerSettings, PolicySettings
 from learning_agent.domain import MisconceptionCatalog, SkillGraph
 from learning_agent.learner import LearnerState
 from learning_agent.mathx.problem import Problem
-from learning_agent.spec.schema import ActivitySpec, MultipleChoiceSpec
+from learning_agent.spec.schema import (
+    ActivitySpec,
+    ActivityType,
+    MultipleChoiceSpec,
+    NumericInputSpec,
+    StepByStepSpec,
+)
 
 type Branch = Literal["remediate", "review", "diagnose", "practice", "advance", "done"]
-type ActivityType = Literal["multiple_choice", "numeric_input"]
+# Which activity types serve each kind of decision (05 §3.4 "chọn loại hoạt động"): diagnosis
+# by multiple choice or a manipulative, practice by typed answers, steps or a manipulative.
+DIAGNOSE_TYPES: frozenset[ActivityType] = frozenset(
+    {"multiple_choice", "fraction_model", "number_line", "ordering"}
+)
+PRACTICE_TYPES: frozenset[ActivityType] = frozenset(
+    {"numeric_input", "step_by_step", "fraction_model", "number_line", "ordering"}
+)
+REMEDIATE_TYPES: frozenset[ActivityType] = frozenset({"multiple_choice", "step_by_step"})
 
 
 class Decision(BaseModel):
@@ -25,7 +39,7 @@ class Decision(BaseModel):
 
     branch: Branch
     skill_id: str | None  # None only when branch == "done"
-    activity_type: ActivityType | None
+    activity_types: frozenset[ActivityType]  # empty only when branch == "done"
     misconception_id: str | None = None
     reason_vi: str
 
@@ -63,7 +77,7 @@ def decide(
             return Decision(
                 branch="remediate",
                 skill_id=skill,
-                activity_type="multiple_choice",
+                activity_types=REMEDIATE_TYPES,
                 misconception_id=mc_id,
                 reason_vi=(
                     f"Em hay nhầm: {mc.description_vi.rstrip('.')}. Mình luyện riêng phần này nhé."
@@ -74,7 +88,7 @@ def decide(
         return Decision(
             branch="done",
             skill_id=None,
-            activity_type=None,
+            activity_types=frozenset(),
             reason_vi="Em đã nắm hết các kỹ năng của buổi học này. Giỏi lắm!",
         )
     name = skills.get(current).name_vi
@@ -89,7 +103,7 @@ def decide(
             return Decision(
                 branch="review",
                 skill_id=weakest,
-                activity_type="numeric_input",
+                activity_types=PRACTICE_TYPES,
                 reason_vi=(
                     f"Em sai mấy câu liền. Ôn lại phần “{skills.get(weakest).name_vi}” trước đã."
                 ),
@@ -105,7 +119,7 @@ def decide(
         return Decision(
             branch="advance",
             skill_id=current,
-            activity_type="multiple_choice",
+            activity_types=DIAGNOSE_TYPES,
             reason_vi=f"Em đã nắm phần “{skills.get(last).name_vi}” rồi! Chuyển sang “{name}”.",
         )
     # 3. thin evidence
@@ -113,15 +127,15 @@ def decide(
         return Decision(
             branch="diagnose",
             skill_id=current,
-            activity_type="multiple_choice",
+            activity_types=DIAGNOSE_TYPES,
             reason_vi=f"Làm thử vài câu “{name}” để mình biết em đang ở đâu.",
         )
     # 4. practice
     return Decision(
         branch="practice",
         skill_id=current,
-        activity_type="numeric_input",
-        reason_vi=f"Luyện thêm “{name}”: tự tính và nhập kết quả.",
+        activity_types=PRACTICE_TYPES,
+        reason_vi=f"Luyện thêm “{name}”.",
     )
 
 
@@ -141,6 +155,8 @@ def targets(spec: ActivitySpec, misconception_id: str, catalog: MisconceptionCat
     """Can a wrong answer to `spec` reveal `misconception_id`?"""
     if isinstance(spec, MultipleChoiceSpec):
         return misconception_id in spec.answer_key.option_misconception.values()
+    if not isinstance(spec, NumericInputSpec | StepByStepSpec):
+        return False
     rule = catalog.rule_of(misconception_id)
     return _diagnostic(rule.apply(spec.problem), rule.coincides(spec.problem), spec.problem)
 
@@ -170,7 +186,7 @@ def pick(
         return (
             item.id in seen,
             mc is not None and not targets(item, mc, catalog),
-            item.type != decision.activity_type,
+            item.type not in decision.activity_types,
             used.get(item.provenance.template_id, 0),
         )
 

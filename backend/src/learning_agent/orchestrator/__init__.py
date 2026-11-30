@@ -10,7 +10,9 @@ from learning_agent.orchestrator.events import EventStore, MemoryEventStore, Ses
 from learning_agent.orchestrator.tutor import (
     ActivityClosed,
     SessionView,
+    SkillInfo,
     Tutor,
+    UnknownSkill,
 )
 
 __all__ = [
@@ -19,5 +21,7 @@ __all__ = [
     "MemoryEventStore",
     "SessionNotFound",
     "SessionView",
+    "SkillInfo",
     "Tutor",
+    "UnknownSkill",
 ]

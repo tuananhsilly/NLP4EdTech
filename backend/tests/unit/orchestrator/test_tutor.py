@@ -8,6 +8,8 @@ from learning_agent.config import load_settings
 from learning_agent.domain import load_misconceptions, load_skills
 from learning_agent.domain.misconceptions import DEFAULT_MISCONCEPTIONS
 from learning_agent.domain.skills import DEFAULT_SKILLS
+from learning_agent.grading import Answer
+from learning_agent.grading.reference import reference_answer
 from learning_agent.itembank import ItemBank, build_bank
 from learning_agent.learner import LearnerState
 from learning_agent.orchestrator import (
@@ -16,9 +18,9 @@ from learning_agent.orchestrator import (
     SessionNotFound,
     SessionView,
     Tutor,
+    UnknownSkill,
 )
 from learning_agent.spec.schema import MultipleChoiceSpec
-from learning_agent.spec.templates import display
 
 SETTINGS = load_settings()
 SKILLS = load_skills(DEFAULT_SKILLS)
@@ -30,11 +32,8 @@ def _tutor() -> Tutor:
     return Tutor(BANK, CATALOG, SKILLS, MemoryEventStore(), SETTINGS.learner, SETTINGS.policy)
 
 
-def right_answer(bank: ItemBank, activity_id: str) -> str:
-    spec = bank.get(activity_id)
-    if isinstance(spec, MultipleChoiceSpec):
-        return spec.answer_key.correct_id
-    return display(spec.answer_key.value, spec.payload.expected_form)
+def right_answer(bank: ItemBank, activity_id: str) -> Answer:
+    return reference_answer(bank.get(activity_id))
 
 
 def misconception_answer(bank: ItemBank, activity_id: str, mc: str | None = None) -> str | None:
@@ -62,14 +61,14 @@ def test_a_student_who_is_always_right_masters_every_skill() -> None:
         )
         assert view.feedback is not None and view.feedback.correct
         steps += 1
-        assert steps < 60
+        assert steps < 120
     assert view.decision.branch == "done"
     assert all(p.mastered for p in view.progress)
 
 
 def test_a_repeated_misconception_is_remediated_then_resolved() -> None:
     tutor = _tutor()
-    view = tutor.start()
+    view = tutor.start("frac.add_sub.like_den")
     sid = view.session_id
     for _ in range(2):
         assert view.activity is not None
@@ -122,3 +121,19 @@ def test_answers_to_another_activity_or_session_are_refused() -> None:
         tutor.respond(view.session_id, "t.mul.mc.000", "A")
     with pytest.raises(SessionNotFound):
         tutor.respond("no-such-session", "x", "A")
+
+
+def test_a_session_can_start_from_one_skill_and_its_dependents() -> None:
+    tutor = _tutor()
+    view = tutor.start("frac.compare")
+    assert [p.skill_id for p in view.progress] == ["frac.compare"]
+    assert view.activity is not None and view.activity.type == "ordering"
+    with pytest.raises(UnknownSkill):
+        tutor.start("frac.simplify")  # no activities
+
+
+def test_the_path_starts_with_manipulatives_for_the_concept() -> None:
+    view = _tutor().start()
+    assert view.progress[0].skill_id == "frac.concept"
+    assert view.activity is not None
+    assert view.activity.type in ("fraction_model", "number_line")

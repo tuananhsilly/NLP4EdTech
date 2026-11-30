@@ -28,10 +28,18 @@ from learning_agent.api.schemas import (
     AskResponse,
     Health,
     ResponseRequest,
+    StartRequest,
     to_response,
 )
 from learning_agent.chat.answer import Answer
-from learning_agent.orchestrator import ActivityClosed, SessionNotFound, SessionView, Tutor
+from learning_agent.orchestrator import (
+    ActivityClosed,
+    SessionNotFound,
+    SessionView,
+    SkillInfo,
+    Tutor,
+    UnknownSkill,
+)
 
 type Responder = Callable[[str], Answer]
 
@@ -89,14 +97,21 @@ def create_app(
             raise HTTPException(404, "no such session") from exc
         except ActivityClosed as exc:
             raise HTTPException(409, str(exc)) from exc
+        except UnknownSkill as exc:
+            raise HTTPException(422, f"no activities for skill {exc}") from exc
         except psycopg.OperationalError as exc:
             raise HTTPException(503, "the database is not reachable") from exc
 
     # Learning sessions (M4, 07 §13): every response carries a PublicSpec, never an answer key
+    @app.get("/api/curriculum")
+    def curriculum() -> list[SkillInfo]:
+        return _tutor().curriculum()
+
     @app.post("/api/sessions")
-    def start_session() -> SessionView:
+    def start_session(request: StartRequest | None = None) -> SessionView:
         t = _tutor()
-        return _session_call(t.start)
+        skill_id = request.skill_id if request else None
+        return _session_call(lambda: t.start(skill_id))
 
     @app.get("/api/sessions/{session_id}")
     def get_session(session_id: str) -> SessionView:

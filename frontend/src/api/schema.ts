@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/curriculum": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Curriculum */
+        get: operations["curriculum_api_curriculum_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions": {
         parameters: {
             query?: never;
@@ -154,6 +171,16 @@ export interface components {
             /** Detail */
             detail: string;
         };
+        /** FractionModelPayload */
+        FractionModelPayload: {
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "circle" | "rect";
+            /** Parts */
+            parts: number;
+        };
         /** GroundingRef */
         GroundingRef: {
             /** Chunk Id */
@@ -198,6 +225,21 @@ export interface components {
         };
         /** @enum {string} */
         NumberForm: "integer" | "fraction" | "mixed" | "decimal";
+        /** NumberLinePayload */
+        NumberLinePayload: {
+            /**
+             * Start
+             * Format: fraction
+             */
+            start: string;
+            /**
+             * End
+             * Format: fraction
+             */
+            end: string;
+            /** Ticks Per Unit */
+            ticks_per_unit: number;
+        };
         /** NumericInputPayload */
         NumericInputPayload: {
             expected_form: components["schemas"]["NumberForm"];
@@ -216,6 +258,16 @@ export interface components {
             /** Display */
             display: string;
         };
+        /** OrderingPayload */
+        OrderingPayload: {
+            /** Items */
+            items: components["schemas"]["Option"][];
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "asc" | "desc";
+        };
         /**
          * Problem
          * @description Machine-readable problem, so misconception rules can compute on it (ADR-14 §2).
@@ -228,7 +280,42 @@ export interface components {
                 string
             ];
         };
-        PublicActivity: components["schemas"]["PublicMultipleChoiceSpec"] | components["schemas"]["PublicNumericInputSpec"];
+        PublicActivitySpec: components["schemas"]["PublicMultipleChoiceSpec"] | components["schemas"]["PublicNumericInputSpec"] | components["schemas"]["PublicStepByStepSpec"] | components["schemas"]["PublicNumberLineSpec"] | components["schemas"]["PublicFractionModelSpec"] | components["schemas"]["PublicOrderingSpec"];
+        /** PublicFractionModelSpec */
+        PublicFractionModelSpec: {
+            /**
+             * Spec Version
+             * @constant
+             */
+            spec_version: "0.1";
+            /** Id */
+            id: string;
+            /** Skill Ids */
+            skill_ids: string[];
+            /** Difficulty */
+            difficulty: number;
+            /** Prompt Vi */
+            prompt_vi: string;
+            /**
+             * Hints
+             * @default []
+             */
+            hints: components["schemas"]["Hint"][];
+            /**
+             * Grounding
+             * @default []
+             */
+            grounding: components["schemas"]["GroundingRef"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "fraction_model";
+            /** Problem */
+            problem?: null;
+            payload: components["schemas"]["FractionModelPayload"];
+            provenance: components["schemas"]["PublicProvenance"];
+        };
         /**
          * PublicMultipleChoiceSpec
          * @description `PublicSpec = ActivitySpec − {answer_key, feedback, provenance.model}` (ADR-14 §4).
@@ -247,7 +334,6 @@ export interface components {
             difficulty: number;
             /** Prompt Vi */
             prompt_vi: string;
-            problem: components["schemas"]["Problem"];
             /**
              * Hints
              * @default []
@@ -263,7 +349,43 @@ export interface components {
              * @enum {string}
              */
             type: "multiple_choice";
+            problem: components["schemas"]["Problem"];
             payload: components["schemas"]["MultipleChoicePayload"];
+            provenance: components["schemas"]["PublicProvenance"];
+        };
+        /** PublicNumberLineSpec */
+        PublicNumberLineSpec: {
+            /**
+             * Spec Version
+             * @constant
+             */
+            spec_version: "0.1";
+            /** Id */
+            id: string;
+            /** Skill Ids */
+            skill_ids: string[];
+            /** Difficulty */
+            difficulty: number;
+            /** Prompt Vi */
+            prompt_vi: string;
+            /**
+             * Hints
+             * @default []
+             */
+            hints: components["schemas"]["Hint"][];
+            /**
+             * Grounding
+             * @default []
+             */
+            grounding: components["schemas"]["GroundingRef"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "number_line";
+            /** Problem */
+            problem?: null;
+            payload: components["schemas"]["NumberLinePayload"];
             provenance: components["schemas"]["PublicProvenance"];
         };
         /**
@@ -284,7 +406,6 @@ export interface components {
             difficulty: number;
             /** Prompt Vi */
             prompt_vi: string;
-            problem: components["schemas"]["Problem"];
             /**
              * Hints
              * @default []
@@ -300,7 +421,43 @@ export interface components {
              * @enum {string}
              */
             type: "numeric_input";
+            problem: components["schemas"]["Problem"];
             payload: components["schemas"]["NumericInputPayload"];
+            provenance: components["schemas"]["PublicProvenance"];
+        };
+        /** PublicOrderingSpec */
+        PublicOrderingSpec: {
+            /**
+             * Spec Version
+             * @constant
+             */
+            spec_version: "0.1";
+            /** Id */
+            id: string;
+            /** Skill Ids */
+            skill_ids: string[];
+            /** Difficulty */
+            difficulty: number;
+            /** Prompt Vi */
+            prompt_vi: string;
+            /**
+             * Hints
+             * @default []
+             */
+            hints: components["schemas"]["Hint"][];
+            /**
+             * Grounding
+             * @default []
+             */
+            grounding: components["schemas"]["GroundingRef"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ordering";
+            /** Problem */
+            problem?: null;
+            payload: components["schemas"]["OrderingPayload"];
             provenance: components["schemas"]["PublicProvenance"];
         };
         /** PublicProvenance */
@@ -317,6 +474,40 @@ export interface components {
             /** Ingest Run Id */
             ingest_run_id?: string | null;
         };
+        /** PublicStepByStepSpec */
+        PublicStepByStepSpec: {
+            /**
+             * Spec Version
+             * @constant
+             */
+            spec_version: "0.1";
+            /** Id */
+            id: string;
+            /** Skill Ids */
+            skill_ids: string[];
+            /** Difficulty */
+            difficulty: number;
+            /** Prompt Vi */
+            prompt_vi: string;
+            /**
+             * Hints
+             * @default []
+             */
+            hints: components["schemas"]["Hint"][];
+            /**
+             * Grounding
+             * @default []
+             */
+            grounding: components["schemas"]["GroundingRef"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "step_by_step";
+            problem: components["schemas"]["Problem"];
+            payload: components["schemas"]["StepByStepPayload"];
+            provenance: components["schemas"]["PublicProvenance"];
+        };
         /** @enum {string} */
         Reason: "invalid_question" | "out_of_scope" | "not_in_sources" | "llm_error" | "arithmetic" | "no_citation";
         /**
@@ -327,13 +518,13 @@ export interface components {
             /** Activity Id */
             activity_id: string;
             /** Answer */
-            answer: string;
+            answer: string | string[];
         };
         /** SessionView */
         SessionView: {
             /** Session Id */
             session_id: string;
-            activity: components["schemas"]["PublicActivity"] | null;
+            activity: components["schemas"]["PublicActivitySpec"] | null;
             decision: components["schemas"]["DecisionView"];
             feedback?: components["schemas"]["FeedbackView"] | null;
             /** Progress */
@@ -342,6 +533,13 @@ export interface components {
             misconceptions: components["schemas"]["MisconceptionView"][];
             /** Answered */
             answered: number;
+        };
+        /** SkillInfo */
+        SkillInfo: {
+            /** Skill Id */
+            skill_id: string;
+            /** Name Vi */
+            name_vi: string;
         };
         /** SkillProgress */
         SkillProgress: {
@@ -371,8 +569,27 @@ export interface components {
             /** License */
             license: string;
         };
+        /**
+         * StartRequest
+         * @description Start a learning session, from the whole path or from one skill (M5).
+         */
+        StartRequest: {
+            /** Skill Id */
+            skill_id?: string | null;
+        };
         /** @enum {string} */
         Status: "answered" | "refused" | "fallback";
+        /** Step */
+        Step: {
+            /** Prompt Vi */
+            prompt_vi: string;
+            expected_form: components["schemas"]["NumberForm"];
+        };
+        /** StepByStepPayload */
+        StepByStepPayload: {
+            /** Steps */
+            steps: components["schemas"]["Step"][];
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -428,7 +645,7 @@ export interface operations {
             };
         };
     };
-    start_session_api_sessions_post: {
+    curriculum_api_curriculum_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -443,7 +660,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    "application/json": components["schemas"]["SkillInfo"][];
+                };
+            };
+        };
+    };
+    start_session_api_sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StartRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
                     "application/json": components["schemas"]["SessionView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -1,4 +1,8 @@
-"""Interactive Spec of the data contract (07 §7.1, ADR-14): multiple choice and numeric input.
+"""Interactive Spec of the data contract (07 §7.1, ADR-14): the five activity groups of 04 §4.2.
+
+Types: multiple_choice, numeric_input, step_by_step, number_line, fraction_model, ordering.
+`problem` (ADR-14 §2) is required where the activity is a binary operation (multiple choice,
+numeric input, step by step) and absent for the manipulatives and ordering (M5, 2026-11-30).
 
 Each type has two models on one base: the server model (holds the answer key) and the public
 model (the only one sent to the client). The public model has `extra="forbid"`, so a
@@ -70,13 +74,13 @@ class _ActivityBase(_Frozen):
     skill_ids: tuple[SkillId, ...] = Field(min_length=1)
     difficulty: int = Field(ge=1, le=5)
     prompt_vi: str = Field(min_length=1)
-    problem: Problem
     hints: tuple[Hint, ...] = ()
     grounding: tuple[GroundingRef, ...] = ()
 
 
 class _MultipleChoiceBase(_ActivityBase):
     type: Literal["multiple_choice"]
+    problem: Problem
     payload: MultipleChoicePayload
 
 
@@ -124,6 +128,7 @@ class NumericInputAnswerKey(_Frozen):
 
 class _NumericInputBase(_ActivityBase):
     type: Literal["numeric_input"]
+    problem: Problem
     payload: NumericInputPayload
 
 
@@ -156,7 +161,180 @@ class NumericInputSpec(_NumericInputBase):
         return PublicNumericInputSpec.model_validate(data)
 
 
-type ActivitySpec = MultipleChoiceSpec | NumericInputSpec
+# --- step by step (07 §7.1): typed steps, graded in order, stop at the first wrong one -------
+
+
+class Step(_Frozen):
+    prompt_vi: str = Field(min_length=1)
+    expected_form: NumberForm
+
+
+class StepByStepPayload(_Frozen):
+    steps: tuple[Step, ...] = Field(min_length=2, max_length=6)
+
+
+class StepByStepAnswerKey(_Frozen):
+    steps: tuple[Fraction, ...]
+
+
+class _StepByStepBase(_ActivityBase):
+    type: Literal["step_by_step"]
+    problem: Problem
+    payload: StepByStepPayload
+
+
+class PublicStepByStepSpec(_StepByStepBase):
+    provenance: PublicProvenance
+
+
+class StepByStepSpec(_StepByStepBase):
+    answer_key: StepByStepAnswerKey
+    feedback: Feedback = Feedback()
+    provenance: Provenance
+
+    @model_validator(mode="after")
+    def _one_value_per_step(self) -> Self:
+        if len(self.answer_key.steps) != len(self.payload.steps):
+            raise ValueError("answer_key.steps must have one value per step")
+        return self
+
+    def to_public(self) -> PublicStepByStepSpec:
+        data = self.model_dump(
+            exclude={"answer_key": True, "feedback": True, "provenance": {"model"}}
+        )
+        return PublicStepByStepSpec.model_validate(data)
+
+
+# --- number line (manipulative): place a point on a tick ----------------------------------
+
+
+class NumberLinePayload(_Frozen):
+    start: Fraction
+    end: Fraction
+    ticks_per_unit: int = Field(ge=1, le=12)  # one tick every 1/ticks_per_unit
+
+
+class NumberLineAnswerKey(_Frozen):
+    value: Fraction  # exactly on a tick: no tolerance needed
+
+
+class _NumberLineBase(_ActivityBase):
+    type: Literal["number_line"]
+    problem: None = None  # not a binary operation (ADR-14 §2, M5)
+    payload: NumberLinePayload
+
+
+class PublicNumberLineSpec(_NumberLineBase):
+    provenance: PublicProvenance
+
+
+class NumberLineSpec(_NumberLineBase):
+    answer_key: NumberLineAnswerKey
+    feedback: Feedback = Feedback()
+    provenance: Provenance
+
+    def to_public(self) -> PublicNumberLineSpec:
+        data = self.model_dump(
+            exclude={"answer_key": True, "feedback": True, "provenance": {"model"}}
+        )
+        return PublicNumberLineSpec.model_validate(data)
+
+
+# --- fraction model (manipulative): shade parts of a shape --------------------------------
+
+
+class FractionModelPayload(_Frozen):
+    shape: Literal["circle", "rect"]
+    parts: int = Field(ge=2, le=12)
+
+
+class FractionModelAnswerKey(_Frozen):
+    value: Fraction  # the shaded part of the shape; correct when shaded / parts == value
+
+
+class _FractionModelBase(_ActivityBase):
+    type: Literal["fraction_model"]
+    problem: None = None  # not a binary operation (ADR-14 §2, M5)
+    payload: FractionModelPayload
+
+
+class PublicFractionModelSpec(_FractionModelBase):
+    provenance: PublicProvenance
+
+
+class FractionModelSpec(_FractionModelBase):
+    answer_key: FractionModelAnswerKey
+    feedback: Feedback = Feedback()
+    provenance: Provenance
+
+    def to_public(self) -> PublicFractionModelSpec:
+        data = self.model_dump(
+            exclude={"answer_key": True, "feedback": True, "provenance": {"model"}}
+        )
+        return PublicFractionModelSpec.model_validate(data)
+
+
+# --- ordering: put items in increasing (or decreasing) order ------------------------------
+
+
+class OrderingPayload(_Frozen):
+    items: tuple[Option, ...] = Field(min_length=2, max_length=6)
+    direction: Literal["asc", "desc"]
+
+
+class OrderingAnswerKey(_Frozen):
+    order: tuple[OptionId, ...]
+
+
+class _OrderingBase(_ActivityBase):
+    type: Literal["ordering"]
+    problem: None = None  # not a binary operation (ADR-14 §2, M5)
+    payload: OrderingPayload
+
+
+class PublicOrderingSpec(_OrderingBase):
+    provenance: PublicProvenance
+
+
+class OrderingSpec(_OrderingBase):
+    answer_key: OrderingAnswerKey
+    feedback: Feedback = Feedback()
+    provenance: Provenance
+
+    @model_validator(mode="after")
+    def _order_is_a_permutation(self) -> Self:
+        if sorted(self.answer_key.order) != sorted(i.id for i in self.payload.items):
+            raise ValueError("answer_key.order must list every item id once")
+        return self
+
+    def to_public(self) -> PublicOrderingSpec:
+        data = self.model_dump(
+            exclude={"answer_key": True, "feedback": True, "provenance": {"model"}}
+        )
+        return PublicOrderingSpec.model_validate(data)
+
+
+type ActivitySpec = Annotated[
+    MultipleChoiceSpec
+    | NumericInputSpec
+    | StepByStepSpec
+    | NumberLineSpec
+    | FractionModelSpec
+    | OrderingSpec,
+    Field(discriminator="type"),
+]
+type PublicActivitySpec = Annotated[
+    PublicMultipleChoiceSpec
+    | PublicNumericInputSpec
+    | PublicStepByStepSpec
+    | PublicNumberLineSpec
+    | PublicFractionModelSpec
+    | PublicOrderingSpec,
+    Field(discriminator="type"),
+]
+type ActivityType = Literal[
+    "multiple_choice", "numeric_input", "step_by_step", "number_line", "fraction_model", "ordering"
+]
 
 
 def answer_key_is_correct(spec: MultipleChoiceSpec) -> bool:

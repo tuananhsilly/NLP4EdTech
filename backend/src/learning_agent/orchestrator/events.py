@@ -1,11 +1,12 @@
 """Event store of learning sessions: in memory (tests) or Postgres (orchestrator.pg_store)."""
 
+import json
 import uuid
 from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict
 
-type EventKind = Literal["activity_presented", "response_graded"]
+type EventKind = Literal["session_started", "activity_presented", "response_graded"]
 
 
 class SessionNotFound(LookupError):
@@ -44,7 +45,9 @@ class MemoryEventStore:
     def append(self, session_id: str, events: list[tuple[EventKind, dict[str, Any]]]) -> None:
         log = self._log(session_id)
         for kind, payload in events:
-            log.append(Event(seq=len(log) + 1, kind=kind, payload=payload))
+            # round-trip through JSON, as Postgres jsonb does, so tests catch unserializable data
+            stored = json.loads(json.dumps(payload))
+            log.append(Event(seq=len(log) + 1, kind=kind, payload=stored))
 
     def events(self, session_id: str) -> list[Event]:
         return list(self._log(session_id))

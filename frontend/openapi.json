@@ -43,10 +43,49 @@
         }
       }
     },
+    "/api/curriculum": {
+      "get": {
+        "summary": "Curriculum",
+        "operationId": "curriculum_api_curriculum_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SkillInfo"
+                  },
+                  "type": "array",
+                  "title": "Response Curriculum Api Curriculum Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sessions": {
       "post": {
         "summary": "Start Session",
         "operationId": "start_session_api_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/StartRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Request"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -54,6 +93,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SessionView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -401,6 +450,31 @@
         ],
         "title": "FlagOut"
       },
+      "FractionModelPayload": {
+        "properties": {
+          "shape": {
+            "type": "string",
+            "enum": [
+              "circle",
+              "rect"
+            ],
+            "title": "Shape"
+          },
+          "parts": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 2.0,
+            "title": "Parts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "shape",
+          "parts"
+        ],
+        "title": "FractionModelPayload"
+      },
       "GroundingRef": {
         "properties": {
           "chunk_id": {
@@ -529,6 +603,34 @@
           "decimal"
         ]
       },
+      "NumberLinePayload": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "fraction",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "fraction",
+            "title": "End"
+          },
+          "ticks_per_unit": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Ticks Per Unit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "ticks_per_unit"
+        ],
+        "title": "NumberLinePayload"
+      },
       "NumericInputPayload": {
         "properties": {
           "expected_form": {
@@ -577,6 +679,34 @@
         ],
         "title": "Option"
       },
+      "OrderingPayload": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 2,
+            "title": "Items"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "asc",
+              "desc"
+            ],
+            "title": "Direction"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "direction"
+        ],
+        "title": "OrderingPayload"
+      },
       "Problem": {
         "properties": {
           "op": {
@@ -608,22 +738,116 @@
         "title": "Problem",
         "description": "Machine-readable problem, so misconception rules can compute on it (ADR-14 §2)."
       },
-      "PublicActivity": {
+      "PublicActivitySpec": {
         "oneOf": [
           {
             "$ref": "#/components/schemas/PublicMultipleChoiceSpec"
           },
           {
             "$ref": "#/components/schemas/PublicNumericInputSpec"
+          },
+          {
+            "$ref": "#/components/schemas/PublicStepByStepSpec"
+          },
+          {
+            "$ref": "#/components/schemas/PublicNumberLineSpec"
+          },
+          {
+            "$ref": "#/components/schemas/PublicFractionModelSpec"
+          },
+          {
+            "$ref": "#/components/schemas/PublicOrderingSpec"
           }
         ],
         "discriminator": {
           "propertyName": "type",
           "mapping": {
+            "fraction_model": "#/components/schemas/PublicFractionModelSpec",
             "multiple_choice": "#/components/schemas/PublicMultipleChoiceSpec",
-            "numeric_input": "#/components/schemas/PublicNumericInputSpec"
+            "number_line": "#/components/schemas/PublicNumberLineSpec",
+            "numeric_input": "#/components/schemas/PublicNumericInputSpec",
+            "ordering": "#/components/schemas/PublicOrderingSpec",
+            "step_by_step": "#/components/schemas/PublicStepByStepSpec"
           }
         }
+      },
+      "PublicFractionModelSpec": {
+        "properties": {
+          "spec_version": {
+            "type": "string",
+            "const": "0.1",
+            "title": "Spec Version"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Id"
+          },
+          "skill_ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^frac(\\.[a-z][a-z_]*)+$"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Skill Ids"
+          },
+          "difficulty": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Difficulty"
+          },
+          "prompt_vi": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Prompt Vi"
+          },
+          "hints": {
+            "items": {
+              "$ref": "#/components/schemas/Hint"
+            },
+            "type": "array",
+            "title": "Hints",
+            "default": []
+          },
+          "grounding": {
+            "items": {
+              "$ref": "#/components/schemas/GroundingRef"
+            },
+            "type": "array",
+            "title": "Grounding",
+            "default": []
+          },
+          "type": {
+            "type": "string",
+            "const": "fraction_model",
+            "title": "Type"
+          },
+          "problem": {
+            "type": "null",
+            "title": "Problem"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/FractionModelPayload"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/PublicProvenance"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "spec_version",
+          "id",
+          "skill_ids",
+          "difficulty",
+          "prompt_vi",
+          "type",
+          "payload",
+          "provenance"
+        ],
+        "title": "PublicFractionModelSpec"
       },
       "PublicMultipleChoiceSpec": {
         "properties": {
@@ -657,9 +881,6 @@
             "minLength": 1,
             "title": "Prompt Vi"
           },
-          "problem": {
-            "$ref": "#/components/schemas/Problem"
-          },
           "hints": {
             "items": {
               "$ref": "#/components/schemas/Hint"
@@ -681,6 +902,9 @@
             "const": "multiple_choice",
             "title": "Type"
           },
+          "problem": {
+            "$ref": "#/components/schemas/Problem"
+          },
           "payload": {
             "$ref": "#/components/schemas/MultipleChoicePayload"
           },
@@ -696,13 +920,91 @@
           "skill_ids",
           "difficulty",
           "prompt_vi",
-          "problem",
           "type",
+          "problem",
           "payload",
           "provenance"
         ],
         "title": "PublicMultipleChoiceSpec",
         "description": "`PublicSpec = ActivitySpec − {answer_key, feedback, provenance.model}` (ADR-14 §4)."
+      },
+      "PublicNumberLineSpec": {
+        "properties": {
+          "spec_version": {
+            "type": "string",
+            "const": "0.1",
+            "title": "Spec Version"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Id"
+          },
+          "skill_ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^frac(\\.[a-z][a-z_]*)+$"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Skill Ids"
+          },
+          "difficulty": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Difficulty"
+          },
+          "prompt_vi": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Prompt Vi"
+          },
+          "hints": {
+            "items": {
+              "$ref": "#/components/schemas/Hint"
+            },
+            "type": "array",
+            "title": "Hints",
+            "default": []
+          },
+          "grounding": {
+            "items": {
+              "$ref": "#/components/schemas/GroundingRef"
+            },
+            "type": "array",
+            "title": "Grounding",
+            "default": []
+          },
+          "type": {
+            "type": "string",
+            "const": "number_line",
+            "title": "Type"
+          },
+          "problem": {
+            "type": "null",
+            "title": "Problem"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/NumberLinePayload"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/PublicProvenance"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "spec_version",
+          "id",
+          "skill_ids",
+          "difficulty",
+          "prompt_vi",
+          "type",
+          "payload",
+          "provenance"
+        ],
+        "title": "PublicNumberLineSpec"
       },
       "PublicNumericInputSpec": {
         "properties": {
@@ -736,9 +1038,6 @@
             "minLength": 1,
             "title": "Prompt Vi"
           },
-          "problem": {
-            "$ref": "#/components/schemas/Problem"
-          },
           "hints": {
             "items": {
               "$ref": "#/components/schemas/Hint"
@@ -760,6 +1059,9 @@
             "const": "numeric_input",
             "title": "Type"
           },
+          "problem": {
+            "$ref": "#/components/schemas/Problem"
+          },
           "payload": {
             "$ref": "#/components/schemas/NumericInputPayload"
           },
@@ -775,13 +1077,91 @@
           "skill_ids",
           "difficulty",
           "prompt_vi",
-          "problem",
           "type",
+          "problem",
           "payload",
           "provenance"
         ],
         "title": "PublicNumericInputSpec",
         "description": "`PublicSpec` of a numeric input: no answer key, feedback or model (ADR-14 §4)."
+      },
+      "PublicOrderingSpec": {
+        "properties": {
+          "spec_version": {
+            "type": "string",
+            "const": "0.1",
+            "title": "Spec Version"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Id"
+          },
+          "skill_ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^frac(\\.[a-z][a-z_]*)+$"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Skill Ids"
+          },
+          "difficulty": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Difficulty"
+          },
+          "prompt_vi": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Prompt Vi"
+          },
+          "hints": {
+            "items": {
+              "$ref": "#/components/schemas/Hint"
+            },
+            "type": "array",
+            "title": "Hints",
+            "default": []
+          },
+          "grounding": {
+            "items": {
+              "$ref": "#/components/schemas/GroundingRef"
+            },
+            "type": "array",
+            "title": "Grounding",
+            "default": []
+          },
+          "type": {
+            "type": "string",
+            "const": "ordering",
+            "title": "Type"
+          },
+          "problem": {
+            "type": "null",
+            "title": "Problem"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/OrderingPayload"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/PublicProvenance"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "spec_version",
+          "id",
+          "skill_ids",
+          "difficulty",
+          "prompt_vi",
+          "type",
+          "payload",
+          "provenance"
+        ],
+        "title": "PublicOrderingSpec"
       },
       "PublicProvenance": {
         "properties": {
@@ -835,6 +1215,84 @@
         ],
         "title": "PublicProvenance"
       },
+      "PublicStepByStepSpec": {
+        "properties": {
+          "spec_version": {
+            "type": "string",
+            "const": "0.1",
+            "title": "Spec Version"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Id"
+          },
+          "skill_ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^frac(\\.[a-z][a-z_]*)+$"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Skill Ids"
+          },
+          "difficulty": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Difficulty"
+          },
+          "prompt_vi": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Prompt Vi"
+          },
+          "hints": {
+            "items": {
+              "$ref": "#/components/schemas/Hint"
+            },
+            "type": "array",
+            "title": "Hints",
+            "default": []
+          },
+          "grounding": {
+            "items": {
+              "$ref": "#/components/schemas/GroundingRef"
+            },
+            "type": "array",
+            "title": "Grounding",
+            "default": []
+          },
+          "type": {
+            "type": "string",
+            "const": "step_by_step",
+            "title": "Type"
+          },
+          "problem": {
+            "$ref": "#/components/schemas/Problem"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/StepByStepPayload"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/PublicProvenance"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "spec_version",
+          "id",
+          "skill_ids",
+          "difficulty",
+          "prompt_vi",
+          "type",
+          "problem",
+          "payload",
+          "provenance"
+        ],
+        "title": "PublicStepByStepSpec"
+      },
       "Reason": {
         "type": "string",
         "enum": [
@@ -855,8 +1313,20 @@
             "title": "Activity Id"
           },
           "answer": {
-            "type": "string",
-            "maxLength": 50,
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 50
+                },
+                "type": "array",
+                "maxItems": 6
+              }
+            ],
             "title": "Answer"
           }
         },
@@ -878,7 +1348,7 @@
           "activity": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/PublicActivity"
+                "$ref": "#/components/schemas/PublicActivitySpec"
               },
               {
                 "type": "null"
@@ -928,6 +1398,25 @@
           "answered"
         ],
         "title": "SessionView"
+      },
+      "SkillInfo": {
+        "properties": {
+          "skill_id": {
+            "type": "string",
+            "title": "Skill Id"
+          },
+          "name_vi": {
+            "type": "string",
+            "title": "Name Vi"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "skill_id",
+          "name_vi"
+        ],
+        "title": "SkillInfo"
       },
       "SkillProgress": {
         "properties": {
@@ -1001,6 +1490,25 @@
         ],
         "title": "SourceOut"
       },
+      "StartRequest": {
+        "properties": {
+          "skill_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StartRequest",
+        "description": "Start a learning session, from the whole path or from one skill (M5)."
+      },
       "Status": {
         "type": "string",
         "enum": [
@@ -1008,6 +1516,44 @@
           "refused",
           "fallback"
         ]
+      },
+      "Step": {
+        "properties": {
+          "prompt_vi": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Prompt Vi"
+          },
+          "expected_form": {
+            "$ref": "#/components/schemas/NumberForm"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "prompt_vi",
+          "expected_form"
+        ],
+        "title": "Step"
+      },
+      "StepByStepPayload": {
+        "properties": {
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/Step"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 2,
+            "title": "Steps"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "steps"
+        ],
+        "title": "StepByStepPayload"
       },
       "ValidationError": {
         "properties": {

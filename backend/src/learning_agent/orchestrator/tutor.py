@@ -1,27 +1,26 @@
 """The learning loop: present an activity, grade the answer, update the learner, decide again."""
 
-from typing import Annotated, Any
+from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
 from learning_agent.config import LearnerSettings, PolicySettings
 from learning_agent.domain import MisconceptionCatalog, SkillGraph
-from learning_agent.grading import GradeResult, grade
+from learning_agent.grading import Answer, GradeResult, grade
 from learning_agent.itembank import ItemBank
 from learning_agent.learner import LearnerState, update
 from learning_agent.orchestrator.events import Event, EventKind, EventStore
 from learning_agent.policy import Branch, Decision, decide, mastered, pick
 from learning_agent.spec.schema import (
     ActivitySpec,
+    FractionModelSpec,
     MultipleChoiceSpec,
-    PublicMultipleChoiceSpec,
-    PublicNumericInputSpec,
+    NumberLineSpec,
+    NumericInputSpec,
+    PublicActivitySpec,
+    StepByStepSpec,
 )
 from learning_agent.spec.templates import display
-
-type PublicActivity = Annotated[
-    PublicMultipleChoiceSpec | PublicNumericInputSpec, Field(discriminator="type")
-]
 
 FORM_VI = {"fraction": "phân số tối giản", "mixed": "hỗn số", "integer": "số tự nhiên"}
 PARSE_ERROR_VI = "Mình chưa đọc được câu trả lời. Em viết lại theo dạng 3/4 hoặc 1 2/3 nhé."
@@ -29,6 +28,10 @@ PARSE_ERROR_VI = "Mình chưa đọc được câu trả lời. Em viết lại 
 
 class ActivityClosed(ValueError):
     """The answer is not for the activity the session is waiting on."""
+
+
+class UnknownSkill(ValueError):
+    """The starting skill has no activities."""
 
 
 class _Out(BaseModel):
@@ -40,6 +43,11 @@ class DecisionView(_Out):
     skill_id: str | None
     skill_name_vi: str | None
     reason_vi: str
+
+
+class SkillInfo(_Out):
+    skill_id: str
+    name_vi: str
 
 
 class SkillProgress(_Out):
@@ -71,7 +79,7 @@ class FeedbackView(_Out):
 
 class SessionView(_Out):
     session_id: str
-    activity: PublicActivity | None
+    activity: PublicActivitySpec | None
     decision: DecisionView
     feedback: FeedbackView | None = None
     progress: list[SkillProgress]
@@ -97,15 +105,27 @@ class Tutor:
 
     # --- public API ----------------------------------------------------------------------
 
-    def start(self) -> SessionView:
+    def curriculum(self) -> list[SkillInfo]:
+        """The skills that have activities, in learning order (to pick a starting skill)."""
+        return [SkillInfo(skill_id=s, name_vi=self.skills.get(s).name_vi) for s in self.path]
+
+    def start(self, skill_id: str | None = None) -> SessionView:
+        """A new session over the whole path, or from `skill_id` and the skills built on it."""
+        if skill_id is not None and skill_id not in self.path:
+            raise UnknownSkill(skill_id)
         session_id = self.store.create_session()
         state = LearnerState()
-        decision, spec = self._next(state, seen=set())
-        self.store.append(session_id, [self._presented(decision, spec)])
-        return self._view(session_id, state, decision, spec)
+        path = self._path_from(skill_id)
+        decision, spec = self._next(state, set(), path)
+        self.store.append(
+            session_id,
+            [("session_started", {"skill_id": skill_id}), self._presented(decision, spec)],
+        )
+        return self._view(session_id, state, decision, spec, path=path)
 
-    def respond(self, session_id: str, activity_id: str, answer: str) -> SessionView:
+    def respond(self, session_id: str, activity_id: str, answer: Answer) -> SessionView:
         events = self.store.events(session_id)
+        path = self._path_of(events)
         state = self.replay(events)
         open_id = _open_activity(events)
         if open_id is None or open_id != activity_id:
@@ -116,23 +136,26 @@ class Tutor:
             self.store.append(session_id, [_graded(spec.id, answer, result, None)])
             decision = _decision_of(events)
             feedback = self._feedback(spec, result, closed=False)
-            return self._view(session_id, state, decision, spec, feedback)
+            return self._view(session_id, state, decision, spec, feedback, path=path)
         state = update(state, spec, result, self.learner, self._mc_skills)
-        decision, next_spec = self._next(state, seen=_presented_ids(events))
+        decision, next_spec = self._next(state, _presented_ids(events), path)
         new: list[tuple[EventKind, dict[str, Any]]] = [_graded(spec.id, answer, result, state)]
         if next_spec is not None:
             new.append(self._presented(decision, next_spec))
         self.store.append(session_id, new)
         feedback = self._feedback(spec, result, closed=True)
-        return self._view(session_id, state, decision, next_spec, feedback)
+        return self._view(session_id, state, decision, next_spec, feedback, path=path)
 
     def current(self, session_id: str) -> SessionView:
         events = self.store.events(session_id)
+        path = self._path_of(events)
         state = self.replay(events)
         open_id = _open_activity(events)
         if open_id is None:  # finished: decide again rather than show the last reason
-            return self._view(session_id, state, self._next(state, set())[0], None)
-        return self._view(session_id, state, _decision_of(events), self.bank.get(open_id))
+            decision = self._next(state, set(), path)[0]
+            return self._view(session_id, state, decision, None, path=path)
+        spec = self.bank.get(open_id)
+        return self._view(session_id, state, _decision_of(events), spec, path=path)
 
     def replay(self, events: list[Event]) -> LearnerState:
         """The learner state rebuilt from the graded answers of the log."""
@@ -146,8 +169,29 @@ class Tutor:
 
     # --- internals -----------------------------------------------------------------------
 
-    def _next(self, state: LearnerState, seen: set[str]) -> tuple[Decision, ActivitySpec | None]:
-        decision = decide(state, self.path, self.skills, self.catalog, self.learner, self.policy)
+    def _path_from(self, skill_id: str | None) -> list[str]:
+        if skill_id is None:
+            return self.path
+        return [s for s in self.path if s == skill_id or skill_id in self._ancestors(s)]
+
+    def _ancestors(self, skill_id: str) -> set[str]:
+        out: set[str] = set()
+        todo = list(self.skills.prerequisites(skill_id))
+        while todo:
+            p = todo.pop()
+            if p not in out:
+                out.add(p)
+                todo.extend(self.skills.prerequisites(p))
+        return out
+
+    def _path_of(self, events: list[Event]) -> list[str]:
+        started = next((e for e in events if e.kind == "session_started"), None)
+        return self._path_from(started.payload["skill_id"] if started else None)
+
+    def _next(
+        self, state: LearnerState, seen: set[str], path: list[str]
+    ) -> tuple[Decision, ActivitySpec | None]:
+        decision = decide(state, path, self.skills, self.catalog, self.learner, self.policy)
         if decision.skill_id is None:
             return decision, None
         return decision, pick(decision, self.bank.for_skill(decision.skill_id), seen, self.catalog)
@@ -157,7 +201,10 @@ class Tutor:
     ) -> tuple[EventKind, dict[str, Any]]:
         return (
             "activity_presented",
-            {"activity_id": spec.id if spec else None, "decision": decision.model_dump()},
+            {
+                "activity_id": spec.id if spec else None,
+                "decision": decision.model_dump(mode="json"),
+            },
         )
 
     def _feedback(self, spec: ActivitySpec, result: GradeResult, *, closed: bool) -> FeedbackView:
@@ -167,7 +214,7 @@ class Tutor:
         elif result.correct:
             message = "Đúng rồi!"
         elif result.form_mismatch:
-            form = getattr(spec.payload, "expected_form", "fraction")
+            form = _expected_form(spec, result)
             message = (
                 f"Giá trị đúng, nhưng em cần viết kết quả dưới dạng {FORM_VI.get(form, form)}."
             )
@@ -175,6 +222,8 @@ class Tutor:
             message = mcs[0].remediation_vi
         else:
             message = spec.feedback.default or "Chưa đúng."
+        if result.step_index_failed is not None and not result.correct:
+            message = f"Em sai ở bước {result.step_index_failed + 1}. {message}"
         return FeedbackView(
             correct=result.correct,
             message_vi=message,
@@ -204,6 +253,8 @@ class Tutor:
         decision: Decision,
         spec: ActivitySpec | None,
         feedback: FeedbackView | None = None,
+        *,
+        path: list[str],
     ) -> SessionView:
         progress = [
             SkillProgress(
@@ -213,7 +264,7 @@ class Tutor:
                 n_evidence=state.skill(s, self.learner.p_init).n_evidence,
                 mastered=mastered(state, s, self.learner, self.policy),
             )
-            for s in self.path
+            for s in path
         ]
         return SessionView(
             session_id=session_id,
@@ -234,7 +285,7 @@ class Tutor:
 
 
 def _graded(
-    activity_id: str, raw: str, result: GradeResult, state: LearnerState | None
+    activity_id: str, raw: Answer, result: GradeResult, state: LearnerState | None
 ) -> tuple[EventKind, dict[str, Any]]:
     payload: dict[str, Any] = {
         "activity_id": activity_id,
@@ -270,8 +321,32 @@ def _presented_ids(events: list[Event]) -> set[str]:
     }
 
 
+def _expected_form(spec: ActivitySpec, result: GradeResult) -> str:
+    if isinstance(spec, NumericInputSpec):
+        return spec.payload.expected_form
+    if isinstance(spec, StepByStepSpec) and result.step_index_failed is not None:
+        return spec.payload.steps[result.step_index_failed].expected_form
+    return "fraction"
+
+
 def _solution(spec: ActivitySpec) -> str:
+    """The right answer in words, shown once the activity is closed."""
     if isinstance(spec, MultipleChoiceSpec):
         option = next(o for o in spec.payload.options if o.id == spec.answer_key.correct_id)
         return f"{option.id}. {option.display}"
-    return display(spec.answer_key.value, spec.payload.expected_form)
+    if isinstance(spec, NumericInputSpec):
+        return display(spec.answer_key.value, spec.payload.expected_form)
+    if isinstance(spec, StepByStepSpec):
+        return " → ".join(
+            display(v, s.expected_form)
+            for v, s in zip(spec.answer_key.steps, spec.payload.steps, strict=True)
+        )
+    if isinstance(spec, NumberLineSpec):
+        value = spec.answer_key.value
+        return f"điểm {display(value, 'mixed')}"
+    if isinstance(spec, FractionModelSpec):
+        shaded = spec.answer_key.value * spec.payload.parts
+        return f"tô {shaded} trên {spec.payload.parts} phần"
+    displays = {i.id: i.display for i in spec.payload.items}
+    sign = " < " if spec.payload.direction == "asc" else " > "
+    return sign.join(displays[i] for i in spec.answer_key.order)

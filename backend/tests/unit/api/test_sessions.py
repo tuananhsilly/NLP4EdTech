@@ -11,10 +11,9 @@ from learning_agent.config import load_settings
 from learning_agent.domain import load_misconceptions, load_skills
 from learning_agent.domain.misconceptions import DEFAULT_MISCONCEPTIONS
 from learning_agent.domain.skills import DEFAULT_SKILLS
+from learning_agent.grading.reference import reference_answer
 from learning_agent.itembank import build_bank
 from learning_agent.orchestrator import MemoryEventStore, Tutor
-from learning_agent.spec.schema import MultipleChoiceSpec
-from learning_agent.spec.templates import display
 
 SETTINGS = load_settings()
 SKILLS = load_skills(DEFAULT_SKILLS)
@@ -39,18 +38,16 @@ def _no_key(body: dict[str, Any]) -> None:
         assert secret not in text
 
 
-def _right(activity_id: str) -> str:
-    spec = BANK.get(activity_id)
-    if isinstance(spec, MultipleChoiceSpec):
-        return spec.answer_key.correct_id
-    return display(spec.answer_key.value, spec.payload.expected_form)
+def _right(activity_id: str) -> str | list[str]:
+    answer = reference_answer(BANK.get(activity_id))
+    return answer
 
 
 def test_a_whole_session_over_http_never_sends_the_answer_key() -> None:
     client = _client()
     body = client.post("/api/sessions").json()
     sid = body["session_id"]
-    for _ in range(60):
+    for _ in range(120):
         _no_key(body)
         if body["activity"] is None:
             break

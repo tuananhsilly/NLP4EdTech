@@ -5,6 +5,8 @@ models through OpenAPI (07 §13), so each shape is defined once, here.
 of `Hit` (ranks and scores of each branch) and the LLM input hash.
 """
 
+from typing import Annotated
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from learning_agent.chat.answer import Answer, Reason, Status
@@ -24,7 +26,19 @@ class ResponseRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     activity_id: str = Field(min_length=1, max_length=100)
-    answer: str = Field(max_length=50)  # an option id or the typed number
+    # an option id, a typed number or a shaded count; a list for ordering and step by step
+    answer: (
+        Annotated[str, Field(max_length=50)]
+        | Annotated[list[Annotated[str, Field(max_length=50)]], Field(max_length=6)]
+    )
+
+
+class StartRequest(BaseModel):
+    """Start a learning session, from the whole path or from one skill (M5)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    skill_id: str | None = None
 
 
 class SourceOut(BaseModel):

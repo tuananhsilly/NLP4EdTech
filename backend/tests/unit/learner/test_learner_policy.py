@@ -5,7 +5,7 @@ from learning_agent.domain import load_misconceptions, load_skills
 from learning_agent.domain.misconceptions import DEFAULT_MISCONCEPTIONS
 from learning_agent.domain.skills import DEFAULT_SKILLS
 from learning_agent.learner import LearnerState, MisconceptionState, SkillState, bkt_update
-from learning_agent.policy import decide
+from learning_agent.policy import DIAGNOSE_TYPES, PRACTICE_TYPES, decide
 
 SETTINGS = load_settings()
 L, P = SETTINGS.learner, SETTINGS.policy
@@ -34,9 +34,9 @@ def test_bkt_moves_towards_the_evidence() -> None:
     assert down < 0.3 < up < 1
 
 
-def test_an_empty_state_diagnoses_the_first_skill_with_multiple_choice() -> None:
+def test_an_empty_state_diagnoses_the_first_skill() -> None:
     d = _decide(LearnerState())
-    assert (d.branch, d.skill_id, d.activity_type) == ("diagnose", PATH[0], "multiple_choice")
+    assert (d.branch, d.skill_id, d.activity_types) == ("diagnose", PATH[0], DIAGNOSE_TYPES)
 
 
 def test_an_active_misconception_comes_first() -> None:
@@ -58,7 +58,7 @@ def test_three_errors_in_a_row_review_the_weakest_prerequisite_once() -> None:
     state.skills["frac.div"] = SkillState(p_mastery=0.96, n_evidence=3)  # weakest prerequisite
     state.skills["frac.mixed.ops"] = SkillState(p_mastery=0.1, n_evidence=4, wrong_in_row=3)
     d = _decide(state)
-    assert (d.branch, d.skill_id, d.activity_type) == ("review", "frac.div", "numeric_input")
+    assert (d.branch, d.skill_id, d.activity_types) == ("review", "frac.div", PRACTICE_TYPES)
     # after the review activity the student goes back to the current skill
     state.last_skill = "frac.div"
     assert _decide(state).skill_id == "frac.mixed.ops"
@@ -75,7 +75,7 @@ def test_errors_without_a_prerequisite_on_the_path_keep_practising() -> None:
 def test_practice_after_enough_evidence_below_threshold() -> None:
     state = LearnerState(skills={PATH[0]: SkillState(p_mastery=0.6, n_evidence=3)})
     d = _decide(state)
-    assert (d.branch, d.activity_type) == ("practice", "numeric_input")
+    assert (d.branch, d.activity_types) == ("practice", PRACTICE_TYPES)
 
 
 def test_advance_when_the_last_skill_is_mastered() -> None:

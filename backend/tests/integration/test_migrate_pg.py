@@ -14,6 +14,7 @@ def test_first_run_creates_the_kb_tables_and_second_run_does_nothing(database_ur
             "0002_embedding.sql",
             "0003_llm_call_log.sql",
             "0004_learning_session.sql",
+            "0005_session_started.sql",
         ]
         assert migrate(conn) == []
         tables = conn.execute(

@@ -10,11 +10,12 @@ from pydantic import TypeAdapter
 from learning_agent.domain import MisconceptionCatalog, SkillGraph
 from learning_agent.spec.schema import ActivitySpec
 from learning_agent.spec.templates import TEMPLATES, generate
+from learning_agent.spec.templates_more import MORE_TEMPLATES, generate_more
 from learning_agent.spec.validator import validate
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 DEFAULT_BANK = REPO_ROOT / "data" / "itembank" / "bank.json"
-PER_TEMPLATE = 16  # of each type: 10 templates x 2 types x 16 = 320 items
+PER_TEMPLATE = 16  # per template and type (fewer when a template has fewer distinct items)
 
 _LIST: TypeAdapter[list[ActivitySpec]] = TypeAdapter(list[ActivitySpec])
 
@@ -65,6 +66,8 @@ def build_bank(
     for template in TEMPLATES:
         mcqs, numerics = generate(template, catalog, skills, rng, per_template)
         specs += [*mcqs, *numerics]
+    for more in MORE_TEMPLATES:
+        specs += generate_more(more, catalog, skills, rng, per_template)
     for spec in specs:
         report = validate(spec, catalog, skills)
         if not report.ok:

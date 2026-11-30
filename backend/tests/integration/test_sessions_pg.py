@@ -6,12 +6,12 @@ from learning_agent.db.migrate import migrate
 from learning_agent.domain import load_misconceptions, load_skills
 from learning_agent.domain.misconceptions import DEFAULT_MISCONCEPTIONS
 from learning_agent.domain.skills import DEFAULT_SKILLS
+from learning_agent.grading.reference import reference_answer
 from learning_agent.itembank import build_bank
 from learning_agent.learner import LearnerState
 from learning_agent.orchestrator import Tutor
 from learning_agent.orchestrator.pg_store import PgEventStore
 from learning_agent.spec.schema import MultipleChoiceSpec
-from learning_agent.spec.templates import display
 
 
 def test_a_session_survives_in_postgres_and_replays(database_url: str) -> None:
@@ -32,7 +32,7 @@ def test_a_session_survives_in_postgres_and_replays(database_url: str) -> None:
             tags = list(spec.answer_key.option_misconception)
             answer = tags[0] if i < 2 and tags else spec.answer_key.correct_id
         else:
-            answer = display(spec.answer_key.value, spec.payload.expected_form)
+            answer = reference_answer(spec)
         view = tutor.respond(sid, spec.id, answer)
     # a new tutor on the same database sees the same session (state is in the log only)
     again = Tutor(
