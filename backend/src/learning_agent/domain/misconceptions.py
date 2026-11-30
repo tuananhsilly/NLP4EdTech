@@ -5,7 +5,8 @@ The catalog is validated once on load, so an instance is known to be consistent 
 skill graph and the rule registry, and every example is known to match its rule.
 """
 
-from collections.abc import Iterable, Iterator
+import re
+from collections.abc import Collection, Iterable, Iterator
 from fractions import Fraction
 from pathlib import Path
 from typing import Annotated
@@ -18,9 +19,12 @@ from learning_agent.domain.skills import SkillGraph, SkillId
 from learning_agent.mathx.parse import AnswerParseError, parse_answer
 from learning_agent.mathx.problem import Problem, parse_problem
 
-DEFAULT_MISCONCEPTIONS = (
-    Path(__file__).resolve().parents[4] / "data" / "curriculum" / "misconceptions.yaml"
-)
+REPO_ROOT = Path(__file__).resolve().parents[4]
+DEFAULT_MISCONCEPTIONS = REPO_ROOT / "data" / "curriculum" / "misconceptions.yaml"
+DEFAULT_SOURCES = REPO_ROOT / "docs" / "research" / "sources.md"
+
+MIN_EXAMPLES = 3
+_SOURCE_ROW = re.compile(r"^\|\s*(S\d+[a-z]?)\s*\|", re.MULTILINE)
 
 MisconceptionId = Annotated[str, Field(pattern=r"^MC_[A-Z0-9_]+$")]
 
@@ -58,15 +62,33 @@ class _MisconceptionsFile(BaseModel):
 class MisconceptionCatalog:
     """Validated, read-only catalog. Iteration order follows the file order."""
 
-    def __init__(self, misconceptions: Iterable[Misconception], skills: SkillGraph) -> None:
+    def __init__(
+        self,
+        misconceptions: Iterable[Misconception],
+        skills: SkillGraph,
+        source_ids: Collection[str] | None = None,
+    ) -> None:
+        """`source_ids`: ids known in docs/research/sources.md; None skips that check."""
         self._items: dict[str, Misconception] = {}
         for m in misconceptions:
+            if m.id in self._items:
+                raise CurriculumError(f"{m.id}: duplicate id")
             self._items[m.id] = m
             unknown = [s for s in m.skill_ids if s not in skills]
             if unknown:
                 raise CurriculumError(f"{m.id}: unknown skills {unknown}")
             if m.rule_id not in RULES:
                 raise CurriculumError(f"{m.id}: rule {m.rule_id!r} is not registered")
+            if not m.sources:
+                raise CurriculumError(f"{m.id}: needs at least one source")
+            if source_ids is not None:
+                missing = [x.id for x in m.sources if x.id not in source_ids]
+                if missing:
+                    raise CurriculumError(f"{m.id}: sources {missing} not in sources.md")
+            if len(m.examples) < MIN_EXAMPLES:
+                raise CurriculumError(
+                    f"{m.id}: needs at least {MIN_EXAMPLES} examples, has {len(m.examples)}"
+                )
             for example in m.examples:
                 _check_example(m, RULES[m.rule_id], example)
 
@@ -108,7 +130,21 @@ def _check_example(m: Misconception, r: Rule, example: Example) -> None:
     got = r.apply(problem)
     if got != wrong:
         raise CurriculumError(f"{where}: rule {r.rule_id!r} gives {got}")
+    if r.coincides(problem):
+        raise CurriculumError(
+            f"{where}: the wrong method gives the correct answer here ({r.coincides_vi}), "
+            "so the example cannot diagnose the misconception"
+        )
 
 
-def load_misconceptions(path: Path, skills: SkillGraph) -> MisconceptionCatalog:
-    return MisconceptionCatalog(load_yaml_model(path, _MisconceptionsFile).misconceptions, skills)
+def read_source_ids(path: Path) -> set[str]:
+    """Ids (S12, S5a, ...) in the first column of the table rows of sources.md."""
+    return set(_SOURCE_ROW.findall(path.read_text(encoding="utf-8")))
+
+
+def load_misconceptions(
+    path: Path, skills: SkillGraph, source_ids: Collection[str] | None = None
+) -> MisconceptionCatalog:
+    return MisconceptionCatalog(
+        load_yaml_model(path, _MisconceptionsFile).misconceptions, skills, source_ids
+    )
