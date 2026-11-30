@@ -65,6 +65,10 @@ def find_violations(package_dir: Path) -> list[str]:
         # 07 §5.2 rule 2: no package may import `api`.
         if top != "api" and imports_any(f"{ROOT}.api"):
             violations.append(f"{name} imports {ROOT}.api")
+        # 07 §5.2 rule 4 (ADR-14): `mathx` is the lowest layer, it imports no internal package.
+        if top == "mathx":
+            internal = {m.split(".")[1] for m in imports if _within(m, ROOT) and m != ROOT}
+            violations.extend(f"{name} imports {ROOT}.{p}" for p in sorted(internal - {"mathx"}))
     return violations
 
 
@@ -130,4 +134,18 @@ def test_detects_api_import(tmp_path: Path):
     )
     assert find_violations(package_dir) == [
         "learning_agent.orchestrator imports learning_agent.api"
+    ]
+
+
+def test_detects_internal_import_in_mathx(tmp_path: Path):
+    package_dir = make_package(
+        tmp_path,
+        {
+            "domain/__init__.py": "from learning_agent.mathx import arith\n",  # allowed
+            "mathx/__init__.py": "",
+            "mathx/arith.py": "from .other import x\nfrom ..domain import skills\n",
+        },
+    )
+    assert find_violations(package_dir) == [
+        "learning_agent.mathx.arith imports learning_agent.domain"
     ]
