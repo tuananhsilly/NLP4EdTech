@@ -12,3 +12,5 @@ class GradeResult(BaseModel):
     matched_misconceptions: list[str] = []
     step_index_failed: int | None = None
     parse_error: str | None = None
+    # right value, wrong written form (M1-D13): not correct, no misconception (M1-D14)
+    form_mismatch: bool = False

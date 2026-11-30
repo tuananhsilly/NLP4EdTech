@@ -3,8 +3,11 @@
 from fractions import Fraction
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
-from learning_agent.mathx.parse import AnswerParseError, parse_answer
+from learning_agent.mathx.numbers import NumberForm
+from learning_agent.mathx.parse import AnswerParseError, format_answer, parse_answer
 
 
 @pytest.mark.parametrize(
@@ -39,3 +42,34 @@ def test_anything_else_is_a_coded_parse_error(raw: str, code: str) -> None:
     with pytest.raises(AnswerParseError) as info:
         parse_answer(raw)
     assert info.value.code == code
+
+
+_FORMS: tuple[NumberForm, ...] = ("integer", "fraction", "mixed", "decimal")
+
+
+@given(
+    st.fractions(min_value=Fraction(-50), max_value=Fraction(50), max_denominator=64),
+    st.sampled_from(_FORMS),
+)
+def test_format_then_parse_round_trips(value: Fraction, form: NumberForm) -> None:
+    try:
+        text = format_answer(value, form)
+    except ValueError:
+        return  # this value has no such form
+    parsed = parse_answer(text)
+    assert parsed.value == value
+    assert parsed.literal.form == form
+
+
+@pytest.mark.parametrize(
+    ("value", "form"),
+    [
+        (Fraction(1, 2), "integer"),
+        (Fraction(1, 2), "mixed"),
+        (Fraction(3), "mixed"),
+        (Fraction(1, 3), "decimal"),
+    ],
+)
+def test_format_refuses_unrepresentable(value: Fraction, form: NumberForm) -> None:
+    with pytest.raises(ValueError):
+        format_answer(value, form)
