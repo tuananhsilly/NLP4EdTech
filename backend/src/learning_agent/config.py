@@ -90,6 +90,30 @@ class ApiSettings(BaseModel):
     port: int = Field(ge=1, le=65535)
 
 
+class LearnerSettings(BaseModel):
+    """BKT per skill and the misconception counter (M3, 05 §3.3); values are not calibrated."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    p_init: float = Field(gt=0.0, lt=1.0)  # P(L0): mastered before any evidence
+    p_learn: float = Field(ge=0.0, lt=1.0)  # P(T): learns from one activity
+    p_slip: float = Field(ge=0.0, lt=0.5)  # P(S): wrong although mastered
+    p_guess_choice: float = Field(ge=0.0, lt=0.5)  # P(G) for multiple choice (4 options)
+    p_guess_numeric: float = Field(ge=0.0, lt=0.5)  # P(G) for a typed answer
+    misconception_active_at: int = Field(ge=1)  # matched this many times -> active
+    misconception_resolved_after: int = Field(ge=1)  # correct answers on its skill -> resolved
+
+
+class PolicySettings(BaseModel):
+    """The 5-branch policy (M3, 05 §3.4)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    mastery_threshold: float = Field(gt=0.0, lt=1.0)
+    min_evidence: int = Field(ge=1)  # below this: diagnose with multiple choice
+    review_after_wrong: int = Field(ge=1)  # wrong in a row before reviewing a prerequisite
+
+
 class Settings(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -99,6 +123,8 @@ class Settings(BaseModel):
     llm: LLMSettings
     chat: ChatSettings
     api: ApiSettings
+    learner: LearnerSettings
+    policy: PolicySettings
 
     def config_hash(self) -> str:
         """Hash of the parsed values (not of the file text), so comments do not change it."""

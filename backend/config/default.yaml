@@ -47,3 +47,17 @@ chat:                           # R8
 api:                            # R9
   host: 127.0.0.1               # this machine only: the demo has no authentication
   port: 8000
+
+learner:                        # M3 demo slice: BKT per skill (05 §3.3); not calibrated (06 M3 open issue)
+  p_init: 0.3
+  p_learn: 0.15
+  p_slip: 0.1
+  p_guess_choice: 0.25          # 1 of 4 options
+  p_guess_numeric: 0.05
+  misconception_active_at: 2    # same misconception matched twice -> active (remediate)
+  misconception_resolved_after: 2   # then 2 correct answers on its skill -> resolved
+
+policy:                         # M3 demo slice: 05 §3.4
+  mastery_threshold: 0.95
+  min_evidence: 3               # fewer graded answers on the skill -> diagnose (multiple choice)
+  review_after_wrong: 3         # wrong in a row on the current skill -> one review activity
