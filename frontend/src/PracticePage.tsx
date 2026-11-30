@@ -1,10 +1,12 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
+import { ActivityView } from "./activities/ActivityView";
 import {
   ApiError,
+  type CurriculumSkill,
   type FeedbackView,
-  type PublicActivity,
   type SessionView,
+  getCurriculum,
   getSession,
   startSession,
   submitResponse,
@@ -47,6 +49,12 @@ export function PracticePage({ fetchFn = fetch }: Props) {
   const [next, setNext] = useState<SessionView | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [skills, setSkills] = useState<CurriculumSkill[]>([]);
+  const [startSkill, setStartSkill] = useState("");
+
+  useEffect(() => {
+    void getCurriculum(fetchFn).then(setSkills);
+  }, [fetchFn]);
 
   useEffect(() => {
     const id = readStored();
@@ -69,7 +77,7 @@ export function PracticePage({ fetchFn = fetch }: Props) {
 
   function start() {
     void run(
-      () => startSession(fetchFn),
+      () => startSession(startSkill || null, fetchFn),
       (v) => {
         store(v.session_id);
         setView(v);
@@ -79,7 +87,7 @@ export function PracticePage({ fetchFn = fetch }: Props) {
     );
   }
 
-  function answer(activityId: string, text: string) {
+  function answer(activityId: string, text: string | string[]) {
     if (!view) return;
     void run(
       () => submitResponse(view.session_id, activityId, text, fetchFn),
@@ -107,6 +115,7 @@ export function PracticePage({ fetchFn = fetch }: Props) {
           Mỗi bài hệ thống chọn theo những gì em đã làm. Khi em sai theo một kiểu quen thuộc, hệ
           thống sẽ chỉ ra và cho em luyện riêng phần đó.
         </p>
+        <StartSkill skills={skills} value={startSkill} onChange={setStartSkill} />
         <button className="primary" onClick={start} disabled={busy}>
           {busy ? "Đang tạo buổi học…" : "Bắt đầu học"}
         </button>
@@ -131,7 +140,7 @@ export function PracticePage({ fetchFn = fetch }: Props) {
       ) : view.activity ? (
         <>
           <Reason view={view} />
-          <Activity
+          <ActivityView
             key={view.activity.id}
             activity={view.activity}
             busy={busy}
@@ -141,6 +150,7 @@ export function PracticePage({ fetchFn = fetch }: Props) {
       ) : (
         <div className="done">
           <Reason view={view} />
+          <StartSkill skills={skills} value={startSkill} onChange={setStartSkill} />
           <button className="primary" onClick={start} disabled={busy}>
             Bắt đầu buổi mới
           </button>
@@ -203,57 +213,26 @@ function Feedback({ feedback }: { feedback: FeedbackView }) {
   );
 }
 
-type ActivityProps = {
-  activity: PublicActivity;
-  busy: boolean;
-  onAnswer: (text: string) => void;
+type StartSkillProps = {
+  skills: CurriculumSkill[];
+  value: string;
+  onChange: (skillId: string) => void;
 };
 
-function Activity({ activity, busy, onAnswer }: ActivityProps) {
-  const [shownHints, setShownHints] = useState(0);
-  const [text, setText] = useState("");
-  const hints = activity.hints ?? [];
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (text.trim()) onAnswer(text.trim());
-  }
-
+/** Start from the beginning, or from one skill and the skills built on it (handy for demos). */
+function StartSkill({ skills, value, onChange }: StartSkillProps) {
+  if (skills.length === 0) return null;
   return (
-    <div className="activity">
-      <p className="prompt">{activity.prompt_vi}</p>
-      {activity.type === "multiple_choice" ? (
-        <div className="options">
-          {activity.payload.options.map((o) => (
-            <button key={o.id} disabled={busy} onClick={() => onAnswer(o.id)}>
-              <span className="option-id">{o.id}.</span> {o.display}
-            </button>
-          ))}
-        </div>
-      ) : (
-        <form className="ask-row" onSubmit={submit}>
-          <input
-            aria-label="Câu trả lời"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="Ví dụ: 3/4 hoặc 1 2/3"
-            autoComplete="off"
-          />
-          <button type="submit" disabled={busy || !text.trim()}>
-            Nộp
-          </button>
-        </form>
-      )}
-      {hints.slice(0, shownHints).map((h) => (
-        <p key={h.level} className="hint">
-          Gợi ý {h.level}: {h.text_vi}
-        </p>
-      ))}
-      {shownHints < hints.length && (
-        <button className="link" onClick={() => setShownHints(shownHints + 1)}>
-          Xem gợi ý {shownHints + 1}
-        </button>
-      )}
-    </div>
+    <p className="start-skill">
+      <label htmlFor="start-skill">Bắt đầu từ: </label>
+      <select id="start-skill" value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">Từ đầu (khái niệm phân số)</option>
+        {skills.map((s) => (
+          <option key={s.skill_id} value={s.skill_id}>
+            {s.name_vi}
+          </option>
+        ))}
+      </select>
+    </p>
   );
 }

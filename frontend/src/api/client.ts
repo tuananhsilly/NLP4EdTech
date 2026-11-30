@@ -35,7 +35,7 @@ export async function ask(question: string, fetchFn: typeof fetch = fetch): Prom
 // --- learning sessions (M5) ---------------------------------------------------------------
 export type SessionView = Schemas["SessionView"];
 export type FeedbackView = Schemas["FeedbackView"];
-export type PublicActivity = Schemas["PublicActivity"];
+export type CurriculumSkill = Schemas["SkillInfo"];
 
 async function sessionCall(
   url: string,
@@ -60,8 +60,30 @@ async function sessionCall(
   return (await response.json()) as SessionView;
 }
 
-export function startSession(fetchFn: typeof fetch = fetch): Promise<SessionView> {
-  return sessionCall("/api/sessions", { method: "POST" }, fetchFn);
+export function startSession(
+  skillId: string | null = null,
+  fetchFn: typeof fetch = fetch,
+): Promise<SessionView> {
+  const body: Schemas["StartRequest"] = { skill_id: skillId };
+  return sessionCall(
+    "/api/sessions",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    },
+    fetchFn,
+  );
+}
+
+/** Skills that have activities, in learning order; [] when the server cannot say. */
+export async function getCurriculum(fetchFn: typeof fetch = fetch): Promise<CurriculumSkill[]> {
+  try {
+    const response = await fetchFn("/api/curriculum", { method: "GET" });
+    return response.ok ? ((await response.json()) as CurriculumSkill[]) : [];
+  } catch {
+    return [];
+  }
 }
 
 export function getSession(id: string, fetchFn: typeof fetch = fetch): Promise<SessionView> {
@@ -71,7 +93,7 @@ export function getSession(id: string, fetchFn: typeof fetch = fetch): Promise<S
 export function submitResponse(
   id: string,
   activityId: string,
-  answer: string,
+  answer: string | string[],
   fetchFn: typeof fetch = fetch,
 ): Promise<SessionView> {
   const body: Schemas["ResponseRequest"] = { activity_id: activityId, answer };

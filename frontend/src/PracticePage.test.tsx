@@ -80,6 +80,8 @@ afterEach(() => {
 
 function serve(...bodies: SessionView[]) {
   const fetchFn = vi.fn();
+  const curriculum = [{ skill_id: "frac.add_sub.like_den", name_vi: "Cộng, trừ cùng mẫu" }];
+  fetchFn.mockResolvedValueOnce(new Response(JSON.stringify(curriculum), { status: 200 }));
   for (const body of bodies) {
     fetchFn.mockResolvedValueOnce(new Response(JSON.stringify(body), { status: 200 }));
   }
@@ -89,8 +91,15 @@ function serve(...bodies: SessionView[]) {
 test("a session: why this activity, hints, an answer, its feedback, then the next step", async () => {
   const fetchFn = serve(view({}), WRONG);
   render(<PracticePage fetchFn={fetchFn} />);
+  const select = await screen.findByLabelText("Bắt đầu từ:");
+  fireEvent.change(select, { target: { value: "frac.add_sub.like_den" } });
   fireEvent.click(screen.getByRole("button", { name: "Bắt đầu học" }));
   expect(await screen.findByText("Chọn kết quả đúng: 1/5 + 2/5 = ?")).toBeTruthy();
+  expect(fetchFn).toHaveBeenNthCalledWith(2, "/api/sessions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ skill_id: "frac.add_sub.like_den" }),
+  });
   expect(screen.getByLabelText("Vì sao bài này?").textContent).toContain("đang ở đâu");
   fireEvent.click(screen.getByRole("button", { name: "Xem gợi ý 1" }));
   expect(screen.getByText("Gợi ý 1: Giữ nguyên mẫu số.")).toBeTruthy();

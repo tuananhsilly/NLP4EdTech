@@ -388,3 +388,133 @@ button.link {
   border-left-color: var(--refused-border);
   background: var(--refused);
 }
+
+/* --- M5: activity renderers --- */
+.manipulative {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.fraction-model {
+  width: min(100%, 260px);
+  height: auto;
+}
+
+.fraction-model .part {
+  fill: var(--card);
+  stroke: var(--fg);
+  stroke-width: 2;
+  cursor: pointer;
+}
+
+.fraction-model .part.shaded {
+  fill: var(--accent);
+}
+
+.fraction-model .part:focus-visible {
+  outline: none;
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+
+.number-line {
+  width: 100%;
+  height: auto;
+  touch-action: manipulation;
+}
+
+.number-line:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.number-line .axis,
+.number-line .tick line {
+  stroke: var(--fg);
+  stroke-width: 2;
+}
+
+.number-line .tick {
+  cursor: pointer;
+}
+
+.number-line .tick .hit {
+  fill: transparent;
+}
+
+.number-line .tick:hover line {
+  stroke: var(--accent);
+}
+
+.number-line text {
+  fill: var(--fg);
+  font-size: 18px;
+}
+
+.number-line .marker {
+  fill: var(--accent);
+}
+
+.ordering {
+  padding-left: 1.5rem;
+  margin: 0;
+}
+
+.ordering li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.25rem 0;
+}
+
+.ordering .item {
+  min-width: 4rem;
+  font-size: 1.15rem;
+}
+
+.ordering button {
+  font: inherit;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.steps ol {
+  padding-left: 1.5rem;
+  margin: 0;
+}
+
+.steps li {
+  margin-bottom: 0.6rem;
+}
+
+.steps label {
+  display: block;
+  font-size: 0.95rem;
+}
+
+.steps input {
+  font: inherit;
+  padding: 0.3rem 0.5rem;
+  width: 8rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.start-skill select {
+  font: inherit;
+  padding: 0.2rem;
+}
+
+/* pointer focus shows no box around SVG shapes; keyboard focus keeps its outline */
+.fraction-model .part:focus:not(:focus-visible),
+.number-line:focus:not(:focus-visible) {
+  outline: none;
+}
