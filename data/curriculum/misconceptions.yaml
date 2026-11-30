@@ -1,0 +1,23 @@
+# Misconception catalog of the fractions strand (07 §6.2, M1-D9).
+#
+# - `rule_id` names a rule registered in code (learning_agent.domain.rules); the rule computes
+#   the wrong answer the misconception produces from the problem (ADR-14 `Problem`).
+# - `examples` are checked on load: the rule must give exactly `wrong_answer` for `problem`.
+#   Written in parser notation: "a op b" with op in + - × :, mixed numbers as "2 1/3".
+# - `sources` are ids of docs/research/sources.md plus a short citation (the public repo has
+#   no docs/). Every entry needs at least one verified source (ticket 04/06 of M1).
+# - Only misconceptions computable on one binary operation (M1-D5); non-negative numbers (M1-D1).
+
+misconceptions:
+  - id: MC_ADD_NUM_AND_DEN
+    rule_id: add_num_and_den
+    skill_ids: [frac.add_sub.like_den, frac.add_sub.unlike_den]
+    description_vi: Cộng tử số với tử số và mẫu số với mẫu số
+    remediation_vi: >-
+      Mẫu số cho biết đơn vị được chia thành mấy phần bằng nhau, nên không cộng mẫu số.
+      Quy đồng mẫu số (nếu cần), rồi cộng tử số và giữ nguyên mẫu số.
+    sources: []  # TODO(ticket 06): verified source
+    examples:
+      - {problem: "1/2 + 1/3", wrong_answer: "2/5"}
+      - {problem: "1/5 + 2/5", wrong_answer: "3/10"}
+      - {problem: "2/3 + 1/4", wrong_answer: "3/7"}

@@ -1,8 +1,8 @@
-"""Multiple-choice Interactive Spec, M0b spike of the data contract (07 §7.1, ADR-14).
+"""Interactive Spec of the data contract (07 §7.1, ADR-14): multiple choice and numeric input.
 
-Two types share one base: `MultipleChoiceSpec` (server, holds the answer key) and
-`PublicMultipleChoiceSpec` (the only type sent to the client). The public type has
-`extra="forbid"`, so a server-only field cannot reach it unnoticed.
+Each type has two models on one base: the server model (holds the answer key) and the public
+model (the only one sent to the client). The public model has `extra="forbid"`, so a
+server-only field cannot reach it unnoticed. `Problem` lives in `mathx` (re-exported here).
 """
 
 from fractions import Fraction
@@ -10,34 +10,16 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from learning_agent.domain import SkillId
+from learning_agent.domain import MisconceptionId, SkillId
 from learning_agent.mathx.arith import ArithmeticParseError, parse_number_expr
+from learning_agent.mathx.numbers import NumberForm
+from learning_agent.mathx.problem import Problem as Problem  # re-export (ADR-14 §2)
 
 OptionId = Annotated[str, Field(pattern=r"^[A-Z]$")]
-MisconceptionId = Annotated[str, Field(pattern=r"^MC_[A-Z0-9_]+$")]
 
 
 class _Frozen(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
-
-
-class Problem(_Frozen):
-    """Machine-readable problem, so misconception rules can compute on it (ADR-14 §2)."""
-
-    op: Literal["add", "sub", "mul", "div"]
-    operands: tuple[Fraction, Fraction]
-
-    def value(self) -> Fraction:
-        a, b = self.operands
-        match self.op:
-            case "add":
-                return a + b
-            case "sub":
-                return a - b
-            case "mul":
-                return a * b
-            case "div":
-                return a / b
 
 
 class Option(_Frozen):
@@ -80,17 +62,22 @@ class Provenance(PublicProvenance):
     model: str | None = None  # server only (07 §7.1)
 
 
-class _MultipleChoiceBase(_Frozen):
+class _ActivityBase(_Frozen):
+    """Fields every activity type shares (07 §7.1, ADR-14)."""
+
     spec_version: Literal["0.1"]
     id: str = Field(min_length=1)
-    type: Literal["multiple_choice"]
     skill_ids: tuple[SkillId, ...] = Field(min_length=1)
     difficulty: int = Field(ge=1, le=5)
     prompt_vi: str = Field(min_length=1)
     problem: Problem
-    payload: MultipleChoicePayload
     hints: tuple[Hint, ...] = ()
     grounding: tuple[GroundingRef, ...] = ()
+
+
+class _MultipleChoiceBase(_ActivityBase):
+    type: Literal["multiple_choice"]
+    payload: MultipleChoicePayload
 
 
 class PublicMultipleChoiceSpec(_MultipleChoiceBase):
@@ -124,6 +111,52 @@ class MultipleChoiceSpec(_MultipleChoiceBase):
             exclude={"answer_key": True, "feedback": True, "provenance": {"model"}}
         )
         return PublicMultipleChoiceSpec.model_validate(data)
+
+
+class NumericInputPayload(_Frozen):
+    expected_form: NumberForm
+    accept_unsimplified: bool = False
+
+
+class NumericInputAnswerKey(_Frozen):
+    value: Fraction
+
+
+class _NumericInputBase(_ActivityBase):
+    type: Literal["numeric_input"]
+    payload: NumericInputPayload
+
+
+class PublicNumericInputSpec(_NumericInputBase):
+    """`PublicSpec` of a numeric input: no answer key, feedback or model (ADR-14 §4)."""
+
+    provenance: PublicProvenance
+
+
+class NumericInputSpec(_NumericInputBase):
+    answer_key: NumericInputAnswerKey
+    feedback: Feedback = Feedback()
+    provenance: Provenance
+
+    @model_validator(mode="after")
+    def _answer_key_is_the_problem_value(self) -> Self:
+        # Recompute, never trust the key (validator layer 2 preview); MVP is non-negative (M1-D1).
+        if self.answer_key.value != self.problem.value():
+            raise ValueError(
+                f"answer_key.value {self.answer_key.value} != problem value {self.problem.value()}"
+            )
+        if self.answer_key.value < 0:
+            raise ValueError("answers must be non-negative (M1-D1)")
+        return self
+
+    def to_public(self) -> PublicNumericInputSpec:
+        data = self.model_dump(
+            exclude={"answer_key": True, "feedback": True, "provenance": {"model"}}
+        )
+        return PublicNumericInputSpec.model_validate(data)
+
+
+type ActivitySpec = MultipleChoiceSpec | NumericInputSpec
 
 
 def answer_key_is_correct(spec: MultipleChoiceSpec) -> bool:
