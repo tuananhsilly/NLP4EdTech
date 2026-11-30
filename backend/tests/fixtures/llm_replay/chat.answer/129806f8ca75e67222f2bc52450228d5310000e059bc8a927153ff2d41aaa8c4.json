@@ -1,0 +1,10 @@
+{
+  "input_hash": "129806f8ca75e67222f2bc52450228d5310000e059bc8a927153ff2d41aaa8c4",
+  "call_site": "chat.answer",
+  "prompt_version": "v1",
+  "model": "gemini-3.5-flash-lite",
+  "recorded_at": "2026-10-24T19:27:20.777078Z",
+  "content": "{\n  \"answerable\": true,\n  \"text_vi\": \"Chào em, số nghịch đảo của phân số a/b là b/a với a khác 0 và b khác 0 [1].\"\n}",
+  "tokens_in": 1375,
+  "tokens_out": 48
+}

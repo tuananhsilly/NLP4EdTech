@@ -1,0 +1,10 @@
+{
+  "input_hash": "e364c3b01582987d20d8c8fc949e51870b36204f75a4216009913c1e007e50e2",
+  "call_site": "chat.answer",
+  "prompt_version": "v1",
+  "model": "gemini-3.5-flash-lite",
+  "recorded_at": "2026-11-05T09:05:36.639921Z",
+  "content": "{\"answerable\": false, \"text_vi\": \"Các đoạn trích trong sách giáo khoa không đề cập đến câu hỏi này.\"}",
+  "tokens_in": 2073,
+  "tokens_out": 29
+}

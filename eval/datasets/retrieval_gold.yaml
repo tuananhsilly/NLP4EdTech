@@ -1,0 +1,215 @@
+# Retrieval gold set of M6a (R6). Schema and checks: backend/src/learning_agent/eval/gold.py.
+#
+# - 15 items, each asked in Vietnamese and in English with the same relevant chunks (R6-D1);
+#   5 dev items (tune: threshold) and 10 test items (report), split by item (R6-D5).
+# - Vietnamese uses canonical glossary terms only (ADR-15), so the numbers are an upper bound
+#   for students who use the book's terms. Questions were written before any retrieval run.
+# - `relevant`: chunk ids that answer the question, labelled by hand on a pool of candidates
+#   (eval.candidates, R6-D2). Ids hold for the pinned source commit; no chunk text is stored.
+#   Labelling rule by kind: definition / concept -> chunks that state the definition or
+#   explanation; procedure -> chunks that state the steps or rule (how-to, Key Concepts,
+#   summary tables, rule statements); example -> worked examples of that operation.
+#   Worked examples are not labelled for definition, concept or procedure questions.
+# - Label review: proposed and checked by Claude in two passes (2026-10-24); NOT yet reviewed
+#   by the thesis author (R6-D10). Re-review before numbers go into the thesis.
+# - Out-of-scope questions only serve the threshold: far (not mathematics) and near
+#   (mathematics the KB excludes: negative numbers, variables, circles, percent, area).
+
+version: 1
+source_commit: 38cae454e644
+
+items:
+  # --- dev -------------------------------------------------------------------------------
+  - id: q01
+    split: dev
+    skill: frac.concept
+    kind: concept
+    queries:
+      vi: Tử số và mẫu số của một phân số cho biết điều gì?
+      en: What do the numerator and the denominator of a fraction tell us?
+    relevant:
+      - m81285:eip-10
+      - m81285:fs-id2715365
+
+  - id: q02
+    split: dev
+    skill: frac.div
+    kind: definition
+    queries:
+      vi: Số nghịch đảo của một phân số là gì?
+      en: What is the reciprocal of a fraction?
+    relevant:
+      - m81286:fs-id2946118
+    note: Close to an R5 probe (R4 failure case); allowed in dev only.
+
+  - id: q03
+    split: dev
+    skill: frac.common_den
+    kind: procedure
+    queries:
+      vi: Làm thế nào để tìm mẫu số chung nhỏ nhất của hai phân số?
+      en: How do I find the least common denominator of two fractions?
+    relevant:
+      - m81289:fs-id2263834
+      - m81289:fs-id1935579
+      - m81289:eip-334
+      - m81289:fs-id2261326
+      - m81289:fs-id2483777
+
+  - id: q04
+    split: dev
+    skill: frac.decimal
+    kind: procedure
+    queries:
+      vi: Làm sao đổi một phân số thành số thập phân?
+      en: How do I convert a fraction to a decimal?
+    relevant:
+      - m81298:fs-id2669580
+
+  - id: q05
+    split: dev
+    skill: frac.mixed.ops
+    kind: example
+    queries:
+      vi: Cho ví dụ về phép nhân hai hỗn số.
+      en: Show an example of multiplying two mixed numbers.
+    relevant:
+      - m81287:fs-id2484501
+    note: "No worked example multiplies two mixed numbers; the closest multiplies a mixed number by a fraction."
+
+  # --- test ------------------------------------------------------------------------------
+  - id: q06
+    split: test
+    skill: frac.equivalent
+    kind: definition
+    queries:
+      vi: Thế nào là hai phân số bằng nhau?
+      en: What are equivalent fractions?
+    relevant:
+      - m81285:fs-id2849922
+      - m81285:fs-id1415634
+      - m81289:fs-id1612378
+
+  - id: q07
+    split: test
+    skill: frac.simplify
+    kind: concept
+    queries:
+      vi: Khi nào một phân số được gọi là phân số tối giản?
+      en: When is a fraction considered simplified?
+    relevant:
+      - m81286:fs-id1170326339386
+      - m81286:fs-id2828350
+      - m81286:fs-id607076
+
+  - id: q08
+    split: test
+    skill: frac.compare
+    kind: procedure
+    queries:
+      vi: Làm thế nào để so sánh hai phân số khác mẫu số?
+      en: How do I compare two fractions with different denominators?
+    relevant:
+      - m81298:fs-id2134341
+      - m81298:fs-id2670319
+      - m81285:fs-id1369610
+    note: "Weak coverage: the KB compares fractions with different denominators only by converting them to decimals."
+
+  - id: q09
+    split: test
+    skill: frac.add_sub.like_den
+    kind: procedure
+    queries:
+      vi: Cộng hai phân số cùng mẫu số như thế nào?
+      en: How do I add two fractions with a common denominator?
+    relevant:
+      - m81288:fs-id1842431
+      - m81288:fs-id2485757
+      - m81289:fs-id2189944
+      - m81289:fs-id1935579
+    note: '"cùng mẫu số" is not a glossary variant (G7), so the Vietnamese is not expanded.'
+
+  - id: q10
+    split: test
+    skill: frac.add_sub.unlike_den
+    kind: example
+    queries:
+      vi: Cho ví dụ về trừ hai phân số khác mẫu số.
+      en: Give an example of subtracting two fractions with different denominators.
+    relevant:
+      - m81290:fs-id1525903
+    note: "Weak coverage: the only in-scope subtraction example with different denominators uses mixed numbers."
+
+  - id: q11
+    split: test
+    skill: frac.mul
+    kind: procedure
+    queries:
+      vi: Muốn nhân hai phân số ta làm thế nào?
+      en: How do you multiply two fractions?
+    relevant:
+      - m81286:fs-id1598175
+      - m81289:fs-id2189944
+      - m81289:fs-id1935579
+
+  - id: q12
+    split: test
+    skill: frac.mixed
+    kind: definition
+    queries:
+      vi: Hỗn số là gì?
+      en: What is a mixed number?
+    relevant:
+      - m81285:fs-id2435034
+      - m81285:fs-id1887820
+      - m81285:fs-id2926854
+      - m81285:fs-id2876780
+
+  - id: q13
+    split: test
+    skill: frac.mixed
+    kind: procedure
+    queries:
+      vi: Làm sao đổi phân số lớn hơn hoặc bằng 1 thành hỗn số?
+      en: How do I convert an improper fraction to a mixed number?
+    relevant:
+      - m81285:fs-id1170196713859
+      - m81285:fs-id2926854
+      - m81285:fs-id2492270
+
+  - id: q14
+    split: test
+    skill: frac.decimal
+    kind: definition
+    queries:
+      vi: Số thập phân vô hạn tuần hoàn là gì?
+      en: What is a repeating decimal?
+    relevant:
+      - m81298:fs-id1475111
+      - m81298:fs-id1620547
+
+  - id: q15
+    split: test
+    skill: frac.mixed.ops
+    kind: procedure
+    queries:
+      vi: Làm thế nào để trừ hai hỗn số?
+      en: How do I subtract two mixed numbers?
+    relevant:
+      - m81290:fs-id1172600088237
+      - m81290:fs-id2319386
+      - m81290:fs-id1791269
+      - m81290:fs-id2384127
+      - m81290:fs-id1562582
+
+out_of_scope:
+  - {id: o01, split: dev, kind: far, lang: vi, query: "Hôm nay trời có mưa không?"}
+  - {id: o02, split: dev, kind: far, lang: en, query: "How do I bake a chocolate cake?"}
+  - {id: o03, split: dev, kind: near, lang: vi, query: "Số nguyên âm là gì?"}
+  - {id: o04, split: dev, kind: near, lang: en, query: "What is the circumference of a circle?"}
+  - {id: o05, split: test, kind: far, lang: vi, query: "Ai là tác giả của truyện Dế Mèn phiêu lưu ký?"}
+  - {id: o06, split: test, kind: far, lang: en, query: "What is the tallest mountain in the world?"}
+  - {id: o07, split: test, kind: near, lang: vi, query: "Làm sao giải phương trình x + 5 = 12?"}
+  - {id: o08, split: test, kind: near, lang: en, query: "How do I add two negative numbers?"}
+  - {id: o09, split: test, kind: near, lang: vi, query: "Tỉ số phần trăm là gì?"}
+  - {id: o10, split: test, kind: near, lang: en, query: "What is the area of a rectangle?"}

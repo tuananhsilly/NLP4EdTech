@@ -1,0 +1,49 @@
+# Runtime parameters of the backend (no model settings or thresholds in code).
+# Every ingest run stores this whole config and its hash in the ingest_run table.
+# Schema-level parameters (vector dimension of the column, HNSW m / ef_construction) live in
+# the SQL migrations instead, because changing them means a new migration.
+
+embedding:
+  model_id: BAAI/bge-m3                                  # R4-D1
+  revision: 5617a9f61b028005a4858fdac845db406aefb181     # pinned commit on Hugging Face
+  dim: 1024                     # must equal the chunk.embedding column (checked at ingest)
+  max_seq_length: 1024          # longest in-scope chunk: 612 tokens (R4, RV2)
+  batch_size: 16
+  device: auto                  # auto (cuda if available, else cpu) | cuda | cpu
+  fp16: true                    # half precision on cuda only
+  include_section_title: true   # embed "<section title>\n<text>" (R4-D3)
+
+chunking:                       # R2; changing it changes the KB, so ingest records it in the hash
+  max_words: 250                # theory chunk size limit (only theory is split)
+
+retrieval:                      # R5, 07 §11
+  k: 5                          # chunks returned (context size for the answer, R8)
+  candidates_per_branch: 20     # top-n from each of the dense and lexical branches
+  rrf_k: 60                     # Reciprocal Rank Fusion: score = sum of 1 / (rrf_k + rank)
+  tau: 0.56                     # PROVISIONAL (R5-D6): refuse when the best dense cosine < tau;
+                                # midpoint of 10 probes (in-scope min 0.593, out-of-scope max 0.532)
+  max_query_chars: 1000         # longer questions are rejected (R5-D8)
+  dense_query: b                # a: normalized query · b: + English terms · c: English terms only
+  expand_query: true            # append English glossary terms to both branches (R5; off: R2, R6-D3)
+  branches: hybrid              # hybrid | dense | lexical (ablation, R6)
+  lexical_rank: ts_rank         # ts_rank | ts_rank_cd; R5 step 0: ts_rank with 1 ranks best
+  lexical_normalization: 1      # 1 = divide by 1 + log(document length)
+
+llm:                            # R7, 07 §12; the API key comes from LLM_API_KEY (backend/.env)
+  base_url: https://generativelanguage.googleapis.com/v1beta/openai/   # Gemini, OpenAI-compatible
+  model: gemini-3.5-flash-lite  # free tier (D5); content may be used by Google: no student data.
+                                # R7: gemini-3.8-flash spent 50-120 s reasoning per answer
+  temperature: null             # null = provider default
+  reasoning_effort: null        # null | low | medium | high; lite answers without reasoning
+  timeout_s: 15                 # R7 smoke: 1.7-5.5 s per call; 07 targets < 8 s per answer
+  max_retries: 1                # SDK retries on 408/409/429/5xx with backoff (07 §508: <= 2)
+  json_mode: schema             # schema: response_format json_schema · object: json_object
+  mode: live                    # live | record | replay (tests always use replay)
+  replay_dir: tests/fixtures/llm_replay   # recorded responses, keyed by input hash
+
+chat:                           # R8
+  prompt_version: v1            # llm/prompts/chat.answer/<version>.md; never edit a used version
+
+api:                            # R9
+  host: 127.0.0.1               # this machine only: the demo has no authentication
+  port: 8000

@@ -11,6 +11,13 @@ __pycache__/
 .env.*
 !.env.example
 
+# Raw source documents (licensed third-party content); commit only the manifest
+data/sources/
+# Derived from the sources above and rebuilt by `python -m learning_agent.kb.chunk`
+data/build/
+# Evaluation runs; their numbers are recorded in the milestone file with commit and config hash
+eval/results/
+
 # Local Claude Code settings (per machine)
 .claude/settings.local.json
 
@@ -18,3 +25,7 @@ __pycache__/
 .vscode/
 .idea/
 .DS_Store
+
+# Frontend (R9): dependencies and build output; openapi.json and the generated types are committed
+frontend/node_modules/
+frontend/dist/
