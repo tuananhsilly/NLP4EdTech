@@ -13,6 +13,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from learning_agent.domain._loading import CurriculumError, load_yaml_model
 
+DEFAULT_SKILLS = Path(__file__).resolve().parents[4] / "data" / "curriculum" / "skills.yaml"
+
 # "frac" followed by one or more lowercase dot-separated segments, e.g. "frac.add_sub.like_den".
 SkillId = Annotated[str, Field(pattern=r"^frac(\.[a-z][a-z_]*)+$")]
 

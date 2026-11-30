@@ -12,11 +12,11 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from learning_agent.domain import CurriculumError, SkillGraph, SkillId
 from learning_agent.domain._loading import load_yaml_model
+from learning_agent.domain.skills import DEFAULT_SKILLS as DEFAULT_SKILLS  # re-export
 from learning_agent.kb.chunk import REPO_ROOT
 from learning_agent.kb.chunker import Chunk
 
 DEFAULT_SKILL_MAP = REPO_ROOT / "data" / "section_skills.yaml"
-DEFAULT_SKILLS = REPO_ROOT / "data" / "curriculum" / "skills.yaml"
 DEFAULT_GLOSSARY = REPO_ROOT / "data" / "curriculum" / "glossary.yaml"
 Skills = Annotated[tuple[SkillId, ...], Field(min_length=1)]
 
