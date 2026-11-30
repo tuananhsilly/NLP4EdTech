@@ -1,17 +1,14 @@
 """Add and subtract misconceptions (M1 ticket 06), through `grade(spec, answer, catalog)`."""
 
-from fractions import Fraction
 from typing import Any
 
 import pytest
-from hypothesis import assume, given
-from hypothesis import strategies as st
 
 from learning_agent.domain import MisconceptionCatalog, load_misconceptions, load_skills
 from learning_agent.domain.misconceptions import DEFAULT_MISCONCEPTIONS
 from learning_agent.grading import grade
 from learning_agent.kb.skill_map import DEFAULT_SKILLS
-from learning_agent.mathx.problem import Problem, parse_problem
+from learning_agent.mathx.problem import parse_problem
 from learning_agent.spec.schema import NumericInputSpec
 
 NEW_IDS = [
@@ -71,22 +68,3 @@ def test_rules_that_give_the_same_answer_are_all_reported(catalog: Misconception
         "MC_MIXED_SUB_SMALLER_FROM_LARGER",
         "MC_MIXED_SUB_BORROW_KEEP_WHOLE",
     ]
-
-
-_fractions = st.builds(Fraction, st.integers(0, 40), st.integers(1, 12))
-
-
-# Temporary copy of property (b) for this ticket's rules; ticket 04 adds it for every rule.
-@pytest.mark.parametrize("misconception_id", ["MC_ADD_NUM_AND_DEN", *NEW_IDS])
-@given(data=st.data())
-def test_rule_differs_from_the_answer_unless_it_coincides(
-    catalog: MisconceptionCatalog, misconception_id: str, data: st.DataObject
-) -> None:
-    r = catalog.rule_of(misconception_id)
-    op = data.draw(st.sampled_from(sorted(r.ops)))
-    p = Problem(op=op, operands=(data.draw(_fractions), data.draw(_fractions)))
-    assume(p.value() >= 0)  # negative answers are out of scope (M1-D1)
-    got = r.apply(p)
-    assert got is None or got != p.value() or r.coincides(p)
-    if r.coincides(p):
-        assert got == p.value()

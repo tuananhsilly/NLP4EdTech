@@ -1,18 +1,15 @@
 """Seam 1 (M1 spec): `grade()` matches the multiplication, division and mixed-number rules."""
 
-from fractions import Fraction
 from typing import Any
 
 import pytest
-from hypothesis import given
-from hypothesis import strategies as st
 
 from learning_agent.domain import MisconceptionCatalog, load_misconceptions, load_skills
 from learning_agent.domain.misconceptions import DEFAULT_MISCONCEPTIONS
 from learning_agent.domain.rules import RULES
 from learning_agent.grading import grade
 from learning_agent.kb.skill_map import DEFAULT_SKILLS
-from learning_agent.mathx.problem import Op, Problem, parse_problem
+from learning_agent.mathx.problem import parse_problem
 from learning_agent.spec.schema import NumericInputSpec
 
 MUL_DIV_RULES = [
@@ -76,29 +73,3 @@ def test_mixed_rules_need_two_mixed_numbers(problem: str) -> None:
     p = parse_problem(problem)
     assert RULES["mixed_mul_parts"].apply(p) is None
     assert RULES["mixed_div_parts"].apply(p) is None
-
-
-# TODO(ticket 05): temporary; the catalog-wide property test (b) replaces this one.
-_fractions = st.builds(Fraction, st.integers(0, 40), st.integers(1, 12))
-
-
-@st.composite
-def _problems(draw: st.DrawFn, op: Op) -> Problem:
-    x, y = draw(_fractions), draw(_fractions)
-    if op == "div" and y == 0:
-        y = Fraction(1)
-    return Problem(op=op, operands=(x, y))
-
-
-@pytest.mark.parametrize("rule_id", MUL_DIV_RULES)
-@given(data=st.data())
-def test_coincides_states_exactly_when_the_rule_gives_the_right_answer(
-    rule_id: str, data: st.DataObject
-) -> None:
-    r = RULES[rule_id]
-    (op,) = r.ops
-    p = data.draw(_problems(op))
-    wrong = r.apply(p)
-    assert wrong is None or wrong != p.value() or r.coincides(p)
-    if r.coincides(p):
-        assert wrong == p.value()
