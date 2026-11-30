@@ -16,8 +16,83 @@ misconceptions:
     remediation_vi: >-
       Mẫu số cho biết đơn vị được chia thành mấy phần bằng nhau, nên không cộng mẫu số.
       Quy đồng mẫu số (nếu cần), rồi cộng tử số và giữ nguyên mẫu số.
-    sources: []  # TODO(ticket 06): verified source
+    sources:
+      - {id: S100, cite: "Gabriel và cộng sự (2013)"}
+      - {id: S101, cite: "Schumacher & Malone (2017)"}
+      - {id: S102, cite: "Tatsuoka (1984)"}
     examples:
       - {problem: "1/2 + 1/3", wrong_answer: "2/5"}
       - {problem: "1/5 + 2/5", wrong_answer: "3/10"}
       - {problem: "2/3 + 1/4", wrong_answer: "3/7"}
+  - id: MC_SUB_NUM_AND_DEN
+    rule_id: sub_num_and_den
+    skill_ids: [frac.add_sub.unlike_den]
+    description_vi: Trừ tử số cho tử số và mẫu số cho mẫu số
+    remediation_vi: >-
+      Mẫu số cho biết đơn vị được chia thành mấy phần bằng nhau, nên không trừ mẫu số.
+      Quy đồng mẫu số, rồi trừ tử số và giữ nguyên mẫu số chung.
+    sources:
+      - {id: S100, cite: "Gabriel và cộng sự (2013)"}
+      - {id: S101, cite: "Schumacher & Malone (2017)"}
+    examples:
+      - {problem: "3/4 - 1/2", wrong_answer: "2/2"}
+      - {problem: "5/6 - 1/3", wrong_answer: "4/3"}
+      - {problem: "7/10 - 1/2", wrong_answer: "6/8"}
+  - id: MC_ADD_SUB_KEEP_ONE_DEN
+    rule_id: add_sub_num_keep_larger_den
+    skill_ids: [frac.add_sub.unlike_den]
+    description_vi: Cộng (trừ) tử số và giữ một mẫu số khi hai phân số khác mẫu số
+    remediation_vi: >-
+      Chỉ cộng, trừ được tử số khi hai phân số có cùng mẫu số. Quy đồng mẫu số trước:
+      nhân cả tử số và mẫu số của mỗi phân số với cùng một số để có mẫu số chung.
+    sources:
+      - {id: S101, cite: "Schumacher & Malone (2017)"}
+      - {id: S102, cite: "Tatsuoka (1984)"}
+    examples:
+      - {problem: "3/10 + 1/2", wrong_answer: "4/10"}
+      - {problem: "1/2 + 1/3", wrong_answer: "2/3"}
+      - {problem: "7/10 - 1/2", wrong_answer: "6/10"}
+      - {problem: "5/6 - 1/4", wrong_answer: "4/6"}
+  - id: MC_ADD_SUB_NUM_MUL_DEN
+    rule_id: add_sub_num_mul_den
+    skill_ids: [frac.add_sub.like_den, frac.add_sub.unlike_den]
+    description_vi: Cộng (trừ) tử số với tử số và nhân mẫu số với mẫu số
+    remediation_vi: >-
+      Tích hai mẫu số là một mẫu số chung, nhưng tử số của mỗi phân số cũng phải nhân với
+      cùng số đó. Quy đồng mẫu số cả tử số và mẫu số, rồi mới cộng, trừ tử số.
+    sources:
+      - {id: S101, cite: "Schumacher & Malone (2017)"}
+      - {id: S102, cite: "Tatsuoka (1984)"}
+    examples:
+      - {problem: "3/10 + 1/2", wrong_answer: "4/20"}
+      - {problem: "1/2 + 1/3", wrong_answer: "2/6"}
+      - {problem: "1/5 + 2/5", wrong_answer: "3/25"}
+      - {problem: "5/6 - 1/4", wrong_answer: "4/24"}
+  - id: MC_MIXED_SUB_SMALLER_FROM_LARGER
+    rule_id: mixed_sub_smaller_from_larger
+    skill_ids: [frac.mixed.ops]
+    description_vi: >-
+      Trừ hỗn số cần mượn nhưng lấy phần phân số lớn trừ phần phân số nhỏ, không kể thứ tự
+    remediation_vi: >-
+      Khi phần phân số của số bị trừ nhỏ hơn, lấy 1 từ phần nguyên đổi thành phân số rồi
+      cộng vào phần phân số đó; phép trừ không đổi chỗ được.
+    sources:
+      - {id: S102, cite: "Tatsuoka (1984)"}
+    examples:
+      - {problem: "3 1/4 - 1 3/4", wrong_answer: "2 2/4"}
+      - {problem: "4 4/12 - 2 7/12", wrong_answer: "2 3/12"}
+      - {problem: "4 1/3 - 2 2/3", wrong_answer: "2 1/3"}
+      - {problem: "5 1/6 - 2 1/2", wrong_answer: "3 2/6"}
+  - id: MC_MIXED_SUB_BORROW_KEEP_WHOLE
+    rule_id: mixed_sub_borrow_keep_whole
+    skill_ids: [frac.mixed.ops]
+    description_vi: Trừ hỗn số có mượn 1 cho phần phân số nhưng không bớt 1 ở phần nguyên
+    remediation_vi: >-
+      Số 1 mượn cho phần phân số được lấy từ phần nguyên của số bị trừ, nên phần nguyên
+      giảm đi 1 trước khi trừ.
+    sources:
+      - {id: S102, cite: "Tatsuoka (1984)"}
+    examples:
+      - {problem: "3 1/5 - 1 3/5", wrong_answer: "2 3/5"}
+      - {problem: "4 1/3 - 2 2/3", wrong_answer: "2 2/3"}
+      - {problem: "5 1/6 - 2 1/2", wrong_answer: "3 2/3"}
