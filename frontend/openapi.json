@@ -1,8 +1,8 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Learning agent: M6a RAG demo",
-    "version": "0.1.0"
+    "title": "Learning agent demo",
+    "version": "0.2.0"
   },
   "paths": {
     "/api/ask": {
@@ -26,6 +26,112 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AskResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions": {
+      "post": {
+        "summary": "Start Session",
+        "operationId": "start_session_api_sessions_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions/{session_id}": {
+      "get": {
+        "summary": "Get Session",
+        "operationId": "get_session_api_sessions__session_id__get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions/{session_id}/responses": {
+      "post": {
+        "summary": "Respond",
+        "operationId": "respond_api_sessions__session_id__responses_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResponseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionView"
                 }
               }
             }
@@ -152,6 +258,120 @@
         ],
         "title": "AskResponse"
       },
+      "Branch": {
+        "type": "string",
+        "enum": [
+          "remediate",
+          "review",
+          "diagnose",
+          "practice",
+          "advance",
+          "done"
+        ]
+      },
+      "DecisionView": {
+        "properties": {
+          "branch": {
+            "$ref": "#/components/schemas/Branch"
+          },
+          "skill_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Id"
+          },
+          "skill_name_vi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Name Vi"
+          },
+          "reason_vi": {
+            "type": "string",
+            "title": "Reason Vi"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "branch",
+          "skill_id",
+          "skill_name_vi",
+          "reason_vi"
+        ],
+        "title": "DecisionView"
+      },
+      "FeedbackView": {
+        "properties": {
+          "correct": {
+            "type": "boolean",
+            "title": "Correct"
+          },
+          "message_vi": {
+            "type": "string",
+            "title": "Message Vi"
+          },
+          "retry": {
+            "type": "boolean",
+            "title": "Retry"
+          },
+          "form_mismatch": {
+            "type": "boolean",
+            "title": "Form Mismatch"
+          },
+          "normalized_answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Normalized Answer"
+          },
+          "misconceptions": {
+            "items": {
+              "$ref": "#/components/schemas/MisconceptionView"
+            },
+            "type": "array",
+            "title": "Misconceptions"
+          },
+          "solution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Solution"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "correct",
+          "message_vi",
+          "retry",
+          "form_mismatch",
+          "normalized_answer",
+          "misconceptions",
+          "solution"
+        ],
+        "title": "FeedbackView"
+      },
       "FlagKind": {
         "type": "string",
         "enum": [
@@ -181,6 +401,20 @@
         ],
         "title": "FlagOut"
       },
+      "GroundingRef": {
+        "properties": {
+          "chunk_id": {
+            "type": "string",
+            "title": "Chunk Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "chunk_id"
+        ],
+        "title": "GroundingRef"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -207,6 +441,400 @@
         ],
         "title": "Health"
       },
+      "Hint": {
+        "properties": {
+          "level": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Level"
+          },
+          "text_vi": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Text Vi"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "level",
+          "text_vi"
+        ],
+        "title": "Hint"
+      },
+      "MisconceptionView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "description_vi": {
+            "type": "string",
+            "title": "Description Vi"
+          },
+          "remediation_vi": {
+            "type": "string",
+            "title": "Remediation Vi"
+          },
+          "matched": {
+            "type": "integer",
+            "title": "Matched"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "resolved": {
+            "type": "boolean",
+            "title": "Resolved"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "description_vi",
+          "remediation_vi",
+          "matched",
+          "active",
+          "resolved"
+        ],
+        "title": "MisconceptionView"
+      },
+      "MultipleChoicePayload": {
+        "properties": {
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            },
+            "type": "array",
+            "minItems": 2,
+            "title": "Options"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "options"
+        ],
+        "title": "MultipleChoicePayload"
+      },
+      "NumberForm": {
+        "type": "string",
+        "enum": [
+          "integer",
+          "fraction",
+          "mixed",
+          "decimal"
+        ]
+      },
+      "NumericInputPayload": {
+        "properties": {
+          "expected_form": {
+            "$ref": "#/components/schemas/NumberForm"
+          },
+          "accept_unsimplified": {
+            "type": "boolean",
+            "title": "Accept Unsimplified",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_form"
+        ],
+        "title": "NumericInputPayload"
+      },
+      "Op": {
+        "type": "string",
+        "enum": [
+          "add",
+          "sub",
+          "mul",
+          "div"
+        ]
+      },
+      "Option": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Z]$",
+            "title": "Id"
+          },
+          "display": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Display"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "display"
+        ],
+        "title": "Option"
+      },
+      "Problem": {
+        "properties": {
+          "op": {
+            "$ref": "#/components/schemas/Op"
+          },
+          "operands": {
+            "prefixItems": [
+              {
+                "type": "string",
+                "format": "fraction"
+              },
+              {
+                "type": "string",
+                "format": "fraction"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Operands"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "op",
+          "operands"
+        ],
+        "title": "Problem",
+        "description": "Machine-readable problem, so misconception rules can compute on it (ADR-14 §2)."
+      },
+      "PublicActivity": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/PublicMultipleChoiceSpec"
+          },
+          {
+            "$ref": "#/components/schemas/PublicNumericInputSpec"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "multiple_choice": "#/components/schemas/PublicMultipleChoiceSpec",
+            "numeric_input": "#/components/schemas/PublicNumericInputSpec"
+          }
+        }
+      },
+      "PublicMultipleChoiceSpec": {
+        "properties": {
+          "spec_version": {
+            "type": "string",
+            "const": "0.1",
+            "title": "Spec Version"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Id"
+          },
+          "skill_ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^frac(\\.[a-z][a-z_]*)+$"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Skill Ids"
+          },
+          "difficulty": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Difficulty"
+          },
+          "prompt_vi": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Prompt Vi"
+          },
+          "problem": {
+            "$ref": "#/components/schemas/Problem"
+          },
+          "hints": {
+            "items": {
+              "$ref": "#/components/schemas/Hint"
+            },
+            "type": "array",
+            "title": "Hints",
+            "default": []
+          },
+          "grounding": {
+            "items": {
+              "$ref": "#/components/schemas/GroundingRef"
+            },
+            "type": "array",
+            "title": "Grounding",
+            "default": []
+          },
+          "type": {
+            "type": "string",
+            "const": "multiple_choice",
+            "title": "Type"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/MultipleChoicePayload"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/PublicProvenance"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "spec_version",
+          "id",
+          "skill_ids",
+          "difficulty",
+          "prompt_vi",
+          "problem",
+          "type",
+          "payload",
+          "provenance"
+        ],
+        "title": "PublicMultipleChoiceSpec",
+        "description": "`PublicSpec = ActivitySpec − {answer_key, feedback, provenance.model}` (ADR-14 §4)."
+      },
+      "PublicNumericInputSpec": {
+        "properties": {
+          "spec_version": {
+            "type": "string",
+            "const": "0.1",
+            "title": "Spec Version"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Id"
+          },
+          "skill_ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^frac(\\.[a-z][a-z_]*)+$"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Skill Ids"
+          },
+          "difficulty": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Difficulty"
+          },
+          "prompt_vi": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Prompt Vi"
+          },
+          "problem": {
+            "$ref": "#/components/schemas/Problem"
+          },
+          "hints": {
+            "items": {
+              "$ref": "#/components/schemas/Hint"
+            },
+            "type": "array",
+            "title": "Hints",
+            "default": []
+          },
+          "grounding": {
+            "items": {
+              "$ref": "#/components/schemas/GroundingRef"
+            },
+            "type": "array",
+            "title": "Grounding",
+            "default": []
+          },
+          "type": {
+            "type": "string",
+            "const": "numeric_input",
+            "title": "Type"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/NumericInputPayload"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/PublicProvenance"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "spec_version",
+          "id",
+          "skill_ids",
+          "difficulty",
+          "prompt_vi",
+          "problem",
+          "type",
+          "payload",
+          "provenance"
+        ],
+        "title": "PublicNumericInputSpec",
+        "description": "`PublicSpec` of a numeric input: no answer key, feedback or model (ADR-14 §4)."
+      },
+      "PublicProvenance": {
+        "properties": {
+          "generator": {
+            "type": "string",
+            "enum": [
+              "template",
+              "llm",
+              "template+llm"
+            ],
+            "title": "Generator"
+          },
+          "template_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version"
+          },
+          "ingest_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingest Run Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "generator"
+        ],
+        "title": "PublicProvenance"
+      },
       "Reason": {
         "type": "string",
         "enum": [
@@ -217,6 +845,123 @@
           "arithmetic",
           "no_citation"
         ]
+      },
+      "ResponseRequest": {
+        "properties": {
+          "activity_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Activity Id"
+          },
+          "answer": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Answer"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "activity_id",
+          "answer"
+        ],
+        "title": "ResponseRequest",
+        "description": "A student's answer to the open activity of a learning session (M4)."
+      },
+      "SessionView": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "activity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicActivity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decision": {
+            "$ref": "#/components/schemas/DecisionView"
+          },
+          "feedback": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeedbackView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "progress": {
+            "items": {
+              "$ref": "#/components/schemas/SkillProgress"
+            },
+            "type": "array",
+            "title": "Progress"
+          },
+          "misconceptions": {
+            "items": {
+              "$ref": "#/components/schemas/MisconceptionView"
+            },
+            "type": "array",
+            "title": "Misconceptions"
+          },
+          "answered": {
+            "type": "integer",
+            "title": "Answered"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "session_id",
+          "activity",
+          "decision",
+          "progress",
+          "misconceptions",
+          "answered"
+        ],
+        "title": "SessionView"
+      },
+      "SkillProgress": {
+        "properties": {
+          "skill_id": {
+            "type": "string",
+            "title": "Skill Id"
+          },
+          "name_vi": {
+            "type": "string",
+            "title": "Name Vi"
+          },
+          "p_mastery": {
+            "type": "number",
+            "title": "P Mastery"
+          },
+          "n_evidence": {
+            "type": "integer",
+            "title": "N Evidence"
+          },
+          "mastered": {
+            "type": "boolean",
+            "title": "Mastered"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "skill_id",
+          "name_vi",
+          "p_mastery",
+          "n_evidence",
+          "mastered"
+        ],
+        "title": "SkillProgress"
       },
       "SourceOut": {
         "properties": {

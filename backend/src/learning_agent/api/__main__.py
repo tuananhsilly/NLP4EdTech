@@ -21,7 +21,7 @@ from learning_agent.llm.errors import LLMConfigError
 
 from . import FRONTEND_DIR
 from .app import create_app
-from .runtime import StartupError, build_responder, ping_db
+from .runtime import StartupError, build_responder, build_tutor, ping_db
 
 
 def settings_from_args(argv: list[str] | None = None) -> Settings:
@@ -42,13 +42,14 @@ def settings_from_args(argv: list[str] | None = None) -> Settings:
 def main(argv: list[str] | None = None) -> int:
     settings = settings_from_args(argv)
     try:
+        tutor = build_tutor(settings)
         responder = build_responder(settings)
     except (StartupError, LLMConfigError) as exc:
         print(f"{type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
     if settings.llm.mode == "replay":
         print("replay mode: only recorded questions are answered", file=sys.stderr)
-    app = create_app(responder, ping_db=ping_db, static_dir=FRONTEND_DIR / "dist")
+    app = create_app(responder, ping_db=ping_db, static_dir=FRONTEND_DIR / "dist", tutor=tutor)
     uvicorn.run(app, host=settings.api.host, port=settings.api.port)
     return 0
 

@@ -21,6 +21,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Session */
+        post: operations["start_session_api_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Session */
+        get: operations["get_session_api_sessions__session_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{session_id}/responses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Respond */
+        post: operations["respond_api_sessions__session_id__responses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -67,12 +118,46 @@ export interface components {
             latency_ms: number;
         };
         /** @enum {string} */
+        Branch: "remediate" | "review" | "diagnose" | "practice" | "advance" | "done";
+        /** DecisionView */
+        DecisionView: {
+            branch: components["schemas"]["Branch"];
+            /** Skill Id */
+            skill_id: string | null;
+            /** Skill Name Vi */
+            skill_name_vi: string | null;
+            /** Reason Vi */
+            reason_vi: string;
+        };
+        /** FeedbackView */
+        FeedbackView: {
+            /** Correct */
+            correct: boolean;
+            /** Message Vi */
+            message_vi: string;
+            /** Retry */
+            retry: boolean;
+            /** Form Mismatch */
+            form_mismatch: boolean;
+            /** Normalized Answer */
+            normalized_answer: string | null;
+            /** Misconceptions */
+            misconceptions: components["schemas"]["MisconceptionView"][];
+            /** Solution */
+            solution: string | null;
+        };
+        /** @enum {string} */
         FlagKind: "invalid_citation" | "uncited_sentence" | "arithmetic" | "unchecked_equation" | "forbidden_term" | "noncanonical_term" | "markup";
         /** FlagOut */
         FlagOut: {
             kind: components["schemas"]["FlagKind"];
             /** Detail */
             detail: string;
+        };
+        /** GroundingRef */
+        GroundingRef: {
+            /** Chunk Id */
+            chunk_id: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -84,8 +169,193 @@ export interface components {
             /** Db */
             db: boolean;
         };
+        /** Hint */
+        Hint: {
+            /** Level */
+            level: number;
+            /** Text Vi */
+            text_vi: string;
+        };
+        /** MisconceptionView */
+        MisconceptionView: {
+            /** Id */
+            id: string;
+            /** Description Vi */
+            description_vi: string;
+            /** Remediation Vi */
+            remediation_vi: string;
+            /** Matched */
+            matched: number;
+            /** Active */
+            active: boolean;
+            /** Resolved */
+            resolved: boolean;
+        };
+        /** MultipleChoicePayload */
+        MultipleChoicePayload: {
+            /** Options */
+            options: components["schemas"]["Option"][];
+        };
+        /** @enum {string} */
+        NumberForm: "integer" | "fraction" | "mixed" | "decimal";
+        /** NumericInputPayload */
+        NumericInputPayload: {
+            expected_form: components["schemas"]["NumberForm"];
+            /**
+             * Accept Unsimplified
+             * @default false
+             */
+            accept_unsimplified: boolean;
+        };
+        /** @enum {string} */
+        Op: "add" | "sub" | "mul" | "div";
+        /** Option */
+        Option: {
+            /** Id */
+            id: string;
+            /** Display */
+            display: string;
+        };
+        /**
+         * Problem
+         * @description Machine-readable problem, so misconception rules can compute on it (ADR-14 §2).
+         */
+        Problem: {
+            op: components["schemas"]["Op"];
+            /** Operands */
+            operands: [
+                string,
+                string
+            ];
+        };
+        PublicActivity: components["schemas"]["PublicMultipleChoiceSpec"] | components["schemas"]["PublicNumericInputSpec"];
+        /**
+         * PublicMultipleChoiceSpec
+         * @description `PublicSpec = ActivitySpec − {answer_key, feedback, provenance.model}` (ADR-14 §4).
+         */
+        PublicMultipleChoiceSpec: {
+            /**
+             * Spec Version
+             * @constant
+             */
+            spec_version: "0.1";
+            /** Id */
+            id: string;
+            /** Skill Ids */
+            skill_ids: string[];
+            /** Difficulty */
+            difficulty: number;
+            /** Prompt Vi */
+            prompt_vi: string;
+            problem: components["schemas"]["Problem"];
+            /**
+             * Hints
+             * @default []
+             */
+            hints: components["schemas"]["Hint"][];
+            /**
+             * Grounding
+             * @default []
+             */
+            grounding: components["schemas"]["GroundingRef"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "multiple_choice";
+            payload: components["schemas"]["MultipleChoicePayload"];
+            provenance: components["schemas"]["PublicProvenance"];
+        };
+        /**
+         * PublicNumericInputSpec
+         * @description `PublicSpec` of a numeric input: no answer key, feedback or model (ADR-14 §4).
+         */
+        PublicNumericInputSpec: {
+            /**
+             * Spec Version
+             * @constant
+             */
+            spec_version: "0.1";
+            /** Id */
+            id: string;
+            /** Skill Ids */
+            skill_ids: string[];
+            /** Difficulty */
+            difficulty: number;
+            /** Prompt Vi */
+            prompt_vi: string;
+            problem: components["schemas"]["Problem"];
+            /**
+             * Hints
+             * @default []
+             */
+            hints: components["schemas"]["Hint"][];
+            /**
+             * Grounding
+             * @default []
+             */
+            grounding: components["schemas"]["GroundingRef"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "numeric_input";
+            payload: components["schemas"]["NumericInputPayload"];
+            provenance: components["schemas"]["PublicProvenance"];
+        };
+        /** PublicProvenance */
+        PublicProvenance: {
+            /**
+             * Generator
+             * @enum {string}
+             */
+            generator: "template" | "llm" | "template+llm";
+            /** Template Id */
+            template_id?: string | null;
+            /** Prompt Version */
+            prompt_version?: string | null;
+            /** Ingest Run Id */
+            ingest_run_id?: string | null;
+        };
         /** @enum {string} */
         Reason: "invalid_question" | "out_of_scope" | "not_in_sources" | "llm_error" | "arithmetic" | "no_citation";
+        /**
+         * ResponseRequest
+         * @description A student's answer to the open activity of a learning session (M4).
+         */
+        ResponseRequest: {
+            /** Activity Id */
+            activity_id: string;
+            /** Answer */
+            answer: string;
+        };
+        /** SessionView */
+        SessionView: {
+            /** Session Id */
+            session_id: string;
+            activity: components["schemas"]["PublicActivity"] | null;
+            decision: components["schemas"]["DecisionView"];
+            feedback?: components["schemas"]["FeedbackView"] | null;
+            /** Progress */
+            progress: components["schemas"]["SkillProgress"][];
+            /** Misconceptions */
+            misconceptions: components["schemas"]["MisconceptionView"][];
+            /** Answered */
+            answered: number;
+        };
+        /** SkillProgress */
+        SkillProgress: {
+            /** Skill Id */
+            skill_id: string;
+            /** Name Vi */
+            name_vi: string;
+            /** P Mastery */
+            p_mastery: number;
+            /** N Evidence */
+            n_evidence: number;
+            /** Mastered */
+            mastered: boolean;
+        };
         /** SourceOut */
         SourceOut: {
             /** N */
@@ -145,6 +415,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AskResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_session_api_sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionView"];
+                };
+            };
+        };
+    };
+    get_session_api_sessions__session_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    respond_api_sessions__session_id__responses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResponseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionView"];
                 };
             };
             /** @description Validation Error */

@@ -5,7 +5,7 @@ models through OpenAPI (07 §13), so each shape is defined once, here.
 of `Hit` (ranks and scores of each branch) and the LLM input hash.
 """
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from learning_agent.chat.answer import Answer, Reason, Status
 from learning_agent.chat.checks import FlagKind
@@ -16,6 +16,15 @@ class AskRequest(BaseModel):
 
     # Length is checked by chat.answer against retrieval.max_query_chars (one limit, in config)
     question: str
+
+
+class ResponseRequest(BaseModel):
+    """A student's answer to the open activity of a learning session (M4)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    activity_id: str = Field(min_length=1, max_length=100)
+    answer: str = Field(max_length=50)  # an option id or the typed number
 
 
 class SourceOut(BaseModel):

@@ -13,6 +13,7 @@ def test_first_run_creates_the_kb_tables_and_second_run_does_nothing(database_ur
             "0001_kb.sql",
             "0002_embedding.sql",
             "0003_llm_call_log.sql",
+            "0004_learning_session.sql",
         ]
         assert migrate(conn) == []
         tables = conn.execute(
@@ -26,6 +27,8 @@ def test_first_run_creates_the_kb_tables_and_second_run_does_nothing(database_ur
             "chunk_skill",
             "ingest_run",
             "llm_call_log",
+            "learning_session",
+            "learning_event",
         }
         assert extension.fetchone() is not None
 

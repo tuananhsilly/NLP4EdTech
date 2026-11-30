@@ -23,8 +23,15 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
-from learning_agent.api.schemas import AskRequest, AskResponse, Health, to_response
+from learning_agent.api.schemas import (
+    AskRequest,
+    AskResponse,
+    Health,
+    ResponseRequest,
+    to_response,
+)
 from learning_agent.chat.answer import Answer
+from learning_agent.orchestrator import ActivityClosed, SessionNotFound, SessionView, Tutor
 
 type Responder = Callable[[str], Answer]
 
@@ -38,11 +45,14 @@ NO_BUILD = "The frontend is not built: run `npm install && npm run build` in fro
 
 
 def create_app(
-    responder: Responder, *, ping_db: Callable[[], bool], static_dir: Path | None = None
+    responder: Responder,
+    *,
+    ping_db: Callable[[], bool],
+    static_dir: Path | None = None,
+    tutor: Tutor | None = None,
 ) -> FastAPI:
-    app = FastAPI(
-        title="Learning agent: M6a RAG demo", version="0.1.0", docs_url=None, redoc_url=None
-    )
+    """`tutor` serves the learning sessions (M4); without it their endpoints answer 503."""
+    app = FastAPI(title="Learning agent demo", version="0.2.0", docs_url=None, redoc_url=None)
 
     @app.middleware("http")
     async def security_headers(
@@ -66,6 +76,37 @@ def create_app(
                 raise HTTPException(503, "the database is not reachable") from exc
             latency_ms = round((time.perf_counter() - start) * 1000)
         return to_response(answer, latency_ms)
+
+    def _tutor() -> Tutor:
+        if tutor is None:
+            raise HTTPException(503, "learning sessions are not available")
+        return tutor
+
+    def _session_call(call: Callable[[], SessionView]) -> SessionView:
+        try:
+            return call()
+        except SessionNotFound as exc:
+            raise HTTPException(404, "no such session") from exc
+        except ActivityClosed as exc:
+            raise HTTPException(409, str(exc)) from exc
+        except psycopg.OperationalError as exc:
+            raise HTTPException(503, "the database is not reachable") from exc
+
+    # Learning sessions (M4, 07 §13): every response carries a PublicSpec, never an answer key
+    @app.post("/api/sessions")
+    def start_session() -> SessionView:
+        t = _tutor()
+        return _session_call(t.start)
+
+    @app.get("/api/sessions/{session_id}")
+    def get_session(session_id: str) -> SessionView:
+        t = _tutor()
+        return _session_call(lambda: t.current(session_id))
+
+    @app.post("/api/sessions/{session_id}/responses")
+    def respond(session_id: str, request: ResponseRequest) -> SessionView:
+        t = _tutor()
+        return _session_call(lambda: t.respond(session_id, request.activity_id, request.answer))
 
     @app.get("/api/health")
     def health() -> Health:

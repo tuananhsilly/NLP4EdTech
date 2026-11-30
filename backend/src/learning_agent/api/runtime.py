@@ -12,12 +12,16 @@ import psycopg
 from learning_agent.chat.answer import Answer, answer
 from learning_agent.config import Settings
 from learning_agent.db import connect
-from learning_agent.domain import load_glossary, load_skills
+from learning_agent.domain import load_glossary, load_misconceptions, load_skills
+from learning_agent.domain.misconceptions import DEFAULT_MISCONCEPTIONS
+from learning_agent.itembank import build_bank
 from learning_agent.kb import store
 from learning_agent.kb.embedder import SentenceTransformerEmbedder
 from learning_agent.kb.skill_map import DEFAULT_GLOSSARY, DEFAULT_SKILLS
 from learning_agent.llm.client import CallLog, LLMClient, MemoryCallLog
 from learning_agent.llm.log import PgCallLog
+from learning_agent.orchestrator import Tutor
+from learning_agent.orchestrator.pg_store import PgEventStore
 
 from .app import Responder
 
@@ -70,3 +74,19 @@ def build_responder(
             )
 
     return respond
+
+
+def build_tutor(settings: Settings) -> Tutor:
+    """Learning sessions on the Postgres event log; the item bank is rebuilt from the templates
+    (deterministic, seed 0, well under a second), so it cannot drift from the code."""
+    skills = load_skills(DEFAULT_SKILLS)
+    catalog = load_misconceptions(DEFAULT_MISCONCEPTIONS, skills)
+    try:
+        with connect() as conn:
+            conn.execute("SELECT 1 FROM learning_event LIMIT 0")
+    except (RuntimeError, psycopg.OperationalError) as exc:
+        raise StartupError(f"cannot reach Postgres ({exc}); run `docker compose up -d`") from exc
+    except psycopg.errors.UndefinedTable as exc:
+        raise StartupError("no learning_event table; run learning_agent.db.migrate") from exc
+    bank = build_bank(catalog, skills)
+    return Tutor(bank, catalog, skills, PgEventStore(connect), settings.learner, settings.policy)
